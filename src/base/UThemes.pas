@@ -595,6 +595,11 @@ type
     PointerB:           TThemeStatic;
   end;
 
+  TThemeSongFolder = class(TThemeBasic)
+    ButtonFolder: TThemeButton; // first row of the list
+    TextPosition: TThemeText;
+  end;
+
   TThemeJukeboxPlaylist = class(TThemeBasic)
     SelectPlayList: TThemeSelectSlide;
     SelectPlayList2: TThemeSelectSlide;
@@ -1152,6 +1157,7 @@ type
     LyricBarJukebox:  TThemeLyricBar;
     Jukebox:          TThemeJukebox;
     JukeboxPlaylist:  TThemeJukeboxPlaylist;
+    SongFolder:       TThemeSongFolder;
     Score:            TThemeScore;
     HighScores:       TThemeHighScores;
     Options:          TThemeOptions;
@@ -1336,6 +1342,7 @@ begin
   StatDetail := TThemeStatDetail.Create;
 
   JukeboxPlaylist := TThemeJukeboxPlaylist.Create;
+  SongFolder := TThemeSongFolder.Create;
 
   //LoadTheme(FileName, Color);
   LoadList;
@@ -1669,6 +1676,11 @@ begin
       ThemeLoadStatic(Jukebox.TexR,            'JukeboxSongOptionsLyricRed');
       ThemeLoadStatic(Jukebox.TexG,            'JukeboxSongOptionsLyricGreen');
       ThemeLoadStatic(Jukebox.TexB,            'JukeboxSongOptionsLyricBlue');
+
+      // SongFolder
+      ThemeLoadBasic(SongFolder, 'SongFolder');
+      ThemeLoadButton(SongFolder.ButtonFolder, 'SongFolderButtonFolder');
+      ThemeLoadText(SongFolder.TextPosition, 'SongFolderTextPosition');
 
       // JukeboxPlaylist
       ThemeLoadBasic(JukeboxPlaylist, 'JukeboxPlaylist');
@@ -3985,7 +3997,9 @@ begin
   Jukebox := TThemeJukebox.Create;
 
   freeandnil(JukeboxPlaylist);
+  freeandnil(SongFolder);
   JukeboxPlaylist := TThemeJukeboxPlaylist.Create;
+  SongFolder := TThemeSongFolder.Create;
 
   freeandnil(AboutMain);
   AboutMain := TThemeAboutMain.Create;
