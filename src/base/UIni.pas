@@ -154,6 +154,7 @@ type
       Tabs:           integer;
       TabsAtStartup:  integer; // Tabs at Startup fix
       Sorting:        integer;
+      SongFolderMenu: integer; // show the folder selection in front of the song selection
       SongFolder:     UTF8String; // only show songs of this folder below the song dir (empty: all)
       ShowScores:     integer;
       ShowWebScore:   integer;
@@ -361,6 +362,7 @@ var
 const
   IDifficulty:  array[0..2] of UTF8String = ('Easy', 'Medium', 'Hard');
   ITabs:        array[0..1] of UTF8String = ('Off', 'On');
+  ISongFolderMenu: array[0..1] of UTF8String = ('Off', 'On');
 
 const
   ISorting:      array[0..10] of UTF8String = ('Edition', 'Genre', 'Language', 'Folder', 'Title', 'Artist', 'Artist2', 'Year', 'Year Reversed', 'Decade', 'Playlist');
@@ -496,6 +498,7 @@ var
 
   IDifficultyTranslated:       array[0..2] of UTF8String  = ('Easy', 'Medium', 'Hard');
   ITabsTranslated:             array[0..1] of UTF8String  = ('Off', 'On');
+  ISongFolderMenuTranslated:   array[0..1] of UTF8String  = ('Off', 'On');
 
   ISongMenuTranslated:         array[0..2] of UTF8String  = ('Roulette', 'Chessboard', 'List');
 
@@ -704,6 +707,9 @@ begin
 
   ITabsTranslated[0]                  := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   ITabsTranslated[1]                  := ULanguage.Language.Translate('OPTION_VALUE_ON');
+
+  ISongFolderMenuTranslated[0]        := ULanguage.Language.Translate('OPTION_VALUE_OFF');
+  ISongFolderMenuTranslated[1]        := ULanguage.Language.Translate('OPTION_VALUE_ON');
 
   ISongMenuTranslated[0]              := ULanguage.Language.Translate('OPTION_VALUE_ROULETTE');
   ISongMenuTranslated[1]              := ULanguage.Language.Translate('OPTION_VALUE_CHESSBOARD');
@@ -1597,6 +1603,7 @@ begin
   Sorting := ReadArrayIndex(ISorting, IniFile, 'Game', 'Sorting', Ord(sArtist));
 
   // Song Folder (preselection by the name of the first folder below the song dir)
+  SongFolderMenu := ReadArrayIndex(ISongFolderMenu, IniFile, 'Game', 'SongFolderMenu', 1);
   SongFolder := Trim(IniFile.ReadString('Game', 'SongFolder', ''));
 
   // Show Score
@@ -1933,6 +1940,7 @@ begin
     IniFile.WriteString('Game', 'Sorting', ISorting[Sorting]);
 
     // Song Folder
+    IniFile.WriteString('Game', 'SongFolderMenu', ISongFolderMenu[SongFolderMenu]);
     IniFile.WriteString('Game', 'SongFolder', SongFolder);
 
     // Show Scores
