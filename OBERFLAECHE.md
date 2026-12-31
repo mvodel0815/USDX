@@ -9,7 +9,7 @@ Das Programm zeichnet seine Oberfläche selbst: Glas mit Unschärfe und Lichtbre
 - **Menüs:** Die Pfeiltasten folgen der Anordnung auf dem Bildschirm.
 - **Spielerauswahl:** Links und rechts wechselt den Spieler, F1 bis F12 setzt für ihn einen Spieler der Liste ein, Umschalt+F-Taste speichert ihn dort. Steht der Spieler schon auf einer anderen Karte, tauschen beide. Pfeil runter führt über Spielerzahl, Gesicht, Foto, Bild, Schwierigkeit und Farbe zur Spielerliste und zu „Weiter“.
 - **Spielerliste:** beliebig viele Spieler, die ersten zwölf liegen auf F1 bis F12. Das Plus oder Einfg nimmt einen neuen auf, E oder der Stift bearbeitet Name, Bild und Taste, Entf löscht nach Rückfrage. Ergebnisse in der Statistik bleiben davon unberührt. Gespeichert wird in der config.ini, ab Platz 13 im Abschnitt `[PlayerList]`.
-- **Songauswahl:** beste fünf Sänger (jeder einmal), Durchschnitt, Anzahl der Sänger und Auftritte für die Schwierigkeit des ersten Spielers. Solo- und Duettergebnisse zählen gemeinsam. Abschalten: Optionen → Spiel → Punkte in der Songauswahl.
+- **Songauswahl:** beste fünf Sänger (jeder einmal), Durchschnitt, Anzahl der Sänger und Auftritte für die Schwierigkeit des ersten Spielers. Solo- und Duettergebnisse zählen gemeinsam. Abschalten: Optionen → Spiel → Punktzahl anzeigen.
 - **Fotos:** per Webcam, Dateiauswahl oder durch Ziehen einer Bilddatei auf das Fenster. Sie liegen quadratisch zugeschnitten im Ordner `avatars`. Es gilt die Kamera aus Optionen → Webcam, sonst die erste gefundene.
 - **Effekte abschalten:** Optionen → Erweitert → Singeffekte.
 
