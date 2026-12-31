@@ -2680,6 +2680,12 @@ begin
 
         Button[B].H := Abs(Theme.Song.Cover.H * AutoWidthCorrection * cos(Angle*0.8));
         Button[B].W := Abs(Theme.Song.Cover.W * cos(Angle*0.8));
+        if MaterialsActive then
+        begin
+          // schraeg gestellte Cover reichen durch die Perspektive tiefer als das mittlere
+          Button[B].H := Button[B].H * (1 - 0.09 * Min(1, Abs(Pos)));
+          Button[B].W := Button[B].W * (1 - 0.09 * Min(1, Abs(Pos)));
+        end;
 
         //Button[B].Reflectionspacing := 15 * Button[B].H/Theme.Song.Cover.H;
         Button[B].DeSelectReflectionspacing := 15 * Button[B].H/Theme.Song.Cover.H;
