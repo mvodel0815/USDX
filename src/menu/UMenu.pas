@@ -266,7 +266,9 @@ uses
   UMenuBackgroundColor,
   UMenuBackgroundTexture,
   UMenuBackgroundVideo,
-  UMenuBackgroundFade;
+  UMenuBackgroundStage,
+  UMenuBackgroundFade,
+  UMaterial;
 
 destructor TMenu.Destroy;
 var
@@ -433,6 +435,15 @@ procedure TMenu.AddBackground(ThemedSettings: TThemeBackground);
 
 begin
   FreeAndNil(Background);
+
+  // Hat der Skin kein eigenes Bild, zeichnet das Programm die Buehne
+  if MaterialsActive and (Length(ThemedSettings.Tex) > 0) and
+     (ThemedSettings.BGType in [bgtAuto, bgtTexture, bgtFade]) and
+     (not Skin.GetTextureFileName(ThemedSettings.Tex).IsFile) then
+  begin
+    Background := TMenuBackgroundStage.Create(ThemedSettings);
+    Exit;
+  end;
 
   case ThemedSettings.BGType of
     bgtAuto: begin //Automaticly choose one out of BGT_Texture, BGT_Video or BGT_Color
@@ -984,6 +995,12 @@ begin
     ThemeButton.Reflection, ThemeButton.Reflectionspacing, ThemeButton.DeSelectReflectionspacing);
 
   Button[Result].Z := ThemeButton.Z;
+  if (ThemeButton.Icon <> '') then
+  begin
+    Button[Result].Icon := Renderer.GetTexture(Skin.GetTextureFileName(ThemeButton.Icon), TEXTURE_TYPE_TRANSPARENT);
+    Button[Result].IconY := ThemeButton.IconY;
+    Button[Result].IconH := ThemeButton.IconH;
+  end;
 
   //Button Visibility
   Button[Result].Visible := ThemeButton.Visible;
@@ -1116,6 +1133,8 @@ end;
 function TMenu.DrawBG: boolean;
 begin
   Background.Draw;
+  if MaterialsActive then
+    Renderer.CaptureBackdrop;
   Result := true;
 end;
 

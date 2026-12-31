@@ -1,0 +1,290 @@
+{ Notenbahnen, Noten und Effekte der neuen Oberflaeche.
+  Nur Darstellung: gelesen werden dieselben Werte wie in den Prozeduren darunter,
+  geschrieben wird nichts, was Zeiten, Tonerkennung oder Punkte betrifft. }
+
+type
+  TPopNote = record
+    Track, Line, Count: integer;
+  end;
+
+var
+  Heat:     array[0..UIni.IMaxPlayerCount-1] of single; // 0..1, wie gut es gerade laeuft
+  HeatTick: array[0..UIni.IMaxPlayerCount-1] of cardinal;
+  LastDone: array[0..UIni.IMaxPlayerCount-1] of TPopNote;
+
+function InkOf(PlayerIndex: integer): TInk;
+var
+  C: TRGB;
+begin
+  C := GetPlayerColor(Ini.SingColor[PlayerIndex]);
+  Result := Ink(C.R, C.G, C.B);
+end;
+
+{ Glasbahn eines Spielers mit feinen Notenlinien }
+procedure ModernLane(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
+var
+  Count: integer;
+  Y, H, Y1: single;
+  C: TInk;
+begin
+  if not (ScreenSing.settings.NotesVisible[PlayerIndex] or ScreenSing.Settings.InputVisible) then
+    Exit;
+  C := InkOf(PlayerIndex);
+  // bei zwei Reihen gehoert die Kopfzeile mit Gesicht und Punkten zur Bahn
+  if LineSpacing >= 15 then
+  begin
+    Y1 := Top - 53;
+    H := 176;
+  end
+  else
+  begin
+    Y1 := Top - 9;
+    H := 118;
+  end;
+  PaintBegin;
+  if Heat[PlayerIndex] > 0.03 then
+    Shine(Left - 6, Y1, Right - Left + 12, H, C, 0.55 * Heat[PlayerIndex] * (0.7 + 0.3 * Stage.Beat), 26, 20);
+  Glass(Left - 6, Y1, Right - Left + 12, H, Blend(INK_GLASS, C, 0.10 + 0.16 * Heat[PlayerIndex]), 0, 20, 0.93);
+  if (Ini.NoteLines = 1) then
+    for Count := 0 to 7 do
+    begin
+      Y := Top + Count * LineSpacing;
+      Renderer.DrawQuad(Left + 10, Y - 0.4, 0, Right - Left - 20, 0.8, 1, 1, 1, 0.09);
+    end;
+  PaintEnd;
+end;
+
+{ Alle Bahnen des aktuellen Bildschirms, liegt unter Gesichtern und Punkten }
+procedure SingDrawLanes;
+var
+  I, First, Count, Rows, Row, Spacing: integer;
+  L, R: real;
+  Halves: boolean;
+begin
+  if not UseMaterials then
+    Exit;
+  First := 0;
+  Count := PlayersPlay;
+  if (Screens = 2) and (PlayersPlay in [4, 6]) then
+  begin
+    Count := PlayersPlay div 2;
+    First := (ScreenAct - 1) * Count;
+  end;
+  Halves := Count > 3;
+  if Halves then
+    Rows := Count div 2
+  else
+    Rows := Count;
+  Spacing := 15;
+  if Rows = 3 then
+    Spacing := 12;
+  for I := 0 to Count - 1 do
+  begin
+    Row := I mod Rows;
+    L := 20;
+    R := 780;
+    if Halves and (I < Rows) then
+      R := 385
+    else if Halves then
+      L := 395;
+    case Rows of
+      1: ModernLane(L, Skin_P2_NotesB - 105, R, First + I, Spacing);
+      2: ModernLane(L, Skin_P1_NotesB - 105 + Row * (Skin_P2_NotesB - Skin_P1_NotesB), R, First + I, Spacing);
+    else
+      ModernLane(L, 120 + Row * 125, R, First + I, Spacing);
+    end;
+  end;
+end;
+
+{ Noten der Zeile, noch nicht gesungen }
+procedure ModernNotes(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
+var
+  Track, Count: integer;
+  Step, X1, X2, Y, H, Now_: single;
+  T: TTexture;
+  Gold: boolean;
+  Len: real;
+begin
+  if not ScreenSing.settings.NotesVisible[PlayerIndex] then
+    Exit;
+  Track := GetPlayerTrackIndex(PlayerIndex);
+  with CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine] do
+  begin
+    if not HasLength(Len) then
+      Exit;
+    Step := (Right - Left) / Len;
+    PaintBegin;
+
+    // Lichtlinie an der aktuellen Stelle
+    Now_ := Left + (LyricsState.MidBeatD - Notes[0].StartBeat) * Step;
+    if (Now_ > Left - 14) and (Now_ < Right + 14) then
+    begin
+      Shine(Now_ - 0.5, Top - 7 * LineSpacing, 1, 7 * LineSpacing + 12, Blend(InkOf(PlayerIndex), INK_WHITE, 0.4), 0.55, 9);
+      Renderer.DrawQuad(Now_ - 0.5, Top - 7 * LineSpacing, 0, 1, 7 * LineSpacing + 12, 1, 1, 1, 0.45);
+    end;
+
+    for Count := 0 to HighNote do
+      with Notes[Count] do
+      begin
+        if NoteType = ntFreestyle then
+          Continue;
+        if (NoteType = ntRap) or (NoteType = ntRapGolden) then
+          T := Tex_plain_Mid_Rap[PlayerIndex + 1]
+        else
+          T := Tex_plain_Mid[PlayerIndex + 1];
+        Gold := (NoteType = ntGolden) or (NoteType = ntRapGolden);
+        H := 2 * NotesH[PlayerIndex];
+        X1 := Left + (StartBeat - Notes[0].StartBeat) * Step + 0.5;
+        X2 := Left + (StartBeat + Duration - Notes[0].StartBeat) * Step - 0.5;
+        if X2 - X1 < NotesW[PlayerIndex] * 2 then
+          X2 := X1 + NotesW[PlayerIndex] * 2;
+        Y := Top - (Tone - BaseNote) * LineSpacing / 2 - NotesH[PlayerIndex];
+        if Gold then
+          Shine(X1, Y, X2 - X1, H, INK_GOLD, 0.30 + 0.12 * Sin(Stage.Time * 3 + X1), 13);
+        T.X := X1;
+        T.Y := Y;
+        T.W := X2 - X1;
+        T.H := H;
+        T.Alpha := 1;
+        T.Mat.Glow := 0;
+        T.ColR := 1; T.ColG := 1; T.ColB := 1;
+        if Gold then
+        begin
+          T.Mat.Glow := 1;
+          // die Grundfarbe steckt in der Textur und wird fuer Gold ersetzt
+          T.ColR := INK_GOLD.R / Max(0.02, T.BaseR);
+          T.ColG := INK_GOLD.G / Max(0.02, T.BaseG);
+          T.ColB := INK_GOLD.B / Max(0.02, T.BaseB);
+          if Ini.EffectSing = 1 then
+            GoldenRec.SaveGoldenStarsRec(X1, Y, X2, Y + H);
+        end;
+        Renderer.DrawTexture(T);
+      end;
+    PaintEnd;
+  end;
+end;
+
+{$IFDEF VORFUEHRUNG}
+{ Nur Testfassung: tut so, als wuerde gesungen }
+procedure Vorsingen(P, Track: integer);
+var
+  I, N, B: integer;
+begin
+  B := LyricsState.CurrentBeatD;
+  N := 0;
+  with CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine] do
+    for I := 0 to HighNote do
+      if (Notes[I].NoteType <> ntFreestyle) and (Notes[I].StartBeat <= B) then
+      begin
+        SetLength(Player[P].Note, N + 1);
+        Player[P].HighNote := N;
+        Player[P].Note[N].Start := Notes[I].StartBeat;
+        Player[P].Note[N].Duration := Min(Notes[I].Duration, B - Notes[I].StartBeat + 1);
+        Player[P].Note[N].Tone := Notes[I].Tone + Ord((I + P) mod 5 = 3) * 2;
+        Player[P].Note[N].Hit := (I + P) mod 5 <> 3;
+        Player[P].Note[N].Perfect := Player[P].Note[N].Hit and (B >= Notes[I].StartBeat + Notes[I].Duration);
+        Player[P].Note[N].NoteType := Notes[I].NoteType;
+        Inc(N);
+      end;
+  if N = 0 then
+    Player[P].HighNote := -1;
+end;
+{$ENDIF}
+
+{ Was die Spieler gerade singen, mit Leuchten und Funken }
+procedure ModernSung(Left, Top, W: real; PlayerIndex, LineSpacing: integer);
+var
+  Track, N: integer;
+  Step, X1, X2, Y, H, HalfH, Delta: single;
+  Len: real;
+  T: TTexture;
+  C, Ink_: TInk;
+  Active, AnyHit, Gold: boolean;
+  Tick: cardinal;
+begin
+  if not ScreenSing.Settings.InputVisible then
+    Exit;
+  Track := GetPlayerTrackIndex(PlayerIndex);
+  if not CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].HasLength(Len) then
+    Exit;
+  Step := W / Len;
+  C := InkOf(PlayerIndex);
+  AnyHit := false;
+  {$IFDEF VORFUEHRUNG}
+  Vorsingen(PlayerIndex, Track);
+  {$ENDIF}
+  Tick := SDL_GetTicks;
+  Delta := Min(0.05, (Tick - HeatTick[PlayerIndex]) / 1000);
+  HeatTick[PlayerIndex] := Tick;
+
+  PaintBegin;
+  for N := 0 to Player[PlayerIndex].HighNote do
+    with Player[PlayerIndex].Note[N] do
+    begin
+      Active := (Start + Duration - 1 = LyricsState.CurrentBeatD);
+      Gold := (NoteType = ntGolden) or (NoteType = ntRapGolden);
+      if Hit then
+        HalfH := NotesH[PlayerIndex]
+      else
+        HalfH := NotesH[PlayerIndex] * 0.55;
+      H := 2 * HalfH;
+      X1 := Left + (Start - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * Step + 0.5;
+      X2 := Left + (Start + Duration - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * Step - 0.5;
+      if Active then
+        X2 := X2 - (1 - Frac(LyricsState.MidBeatD)) * Step;
+      if X2 - X1 < NotesW[PlayerIndex] * 2 then
+        X2 := X1 + NotesW[PlayerIndex] * 2;
+      Y := Top - (Tone - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].BaseNote) * LineSpacing / 2 - HalfH;
+
+      if (NoteType = ntRap) or (NoteType = ntRapGolden) then
+        T := Tex_Mid_Rap[PlayerIndex + 1]
+      else
+        T := Tex_Mid[PlayerIndex + 1];
+      Ink_ := C;
+      if Gold and Hit then
+        Ink_ := INK_GOLD;
+      if Hit then
+        Shine(X1, Y, X2 - X1, H, Ink_, 0.55 + 0.25 * Stage.Beat, 17);
+      T.X := X1;
+      T.Y := Y;
+      T.W := X2 - X1;
+      T.H := H;
+      T.ColR := Ink_.R / Max(0.02, T.BaseR);
+      T.ColG := Ink_.G / Max(0.02, T.BaseG);
+      T.ColB := Ink_.B / Max(0.02, T.BaseB);
+      T.Alpha := 1;
+      if not Hit then
+        T.Alpha := 0.6;
+      T.Mat.Glow := Ord(Gold and Hit);
+      T.Lit := Ord(Active and Hit);
+      Renderer.DrawTexture(T);
+
+      if Active and Hit then
+      begin
+        AnyHit := true;
+        Stage.Glow(X2, Y + HalfH, Square(70), 70, Ink_.R, Ink_.G, Ink_.B, 0.75);
+        PaintBegin;
+        if (Ini.EffectSing = 1) and (Random < Delta * 45) then
+          Stage.Spark(X2, Y + HalfH, Ink_.R, Ink_.G, Ink_.B, 1 + Ord(Gold) * 2, 1 + 0.5 * Ord(Gold));
+      end;
+
+      // Note genau getroffen: ein Ring laeuft los
+      if Perfect and (not Active) and (N = Player[PlayerIndex].HighNote) and
+         ((LastDone[PlayerIndex].Line <> CurrentSong.Tracks[Track].CurrentLine) or (LastDone[PlayerIndex].Count <> N)) then
+      begin
+        LastDone[PlayerIndex].Line := CurrentSong.Tracks[Track].CurrentLine;
+        LastDone[PlayerIndex].Count := N;
+        if Ini.EffectSing = 1 then
+        begin
+          Stage.Ring(X2, Y + HalfH, Ink_.R, Ink_.G, Ink_.B, 34);
+          Stage.Spark(X2, Y + HalfH, Ink_.R, Ink_.G, Ink_.B, 14, 1.7);
+        end;
+      end;
+    end;
+  PaintEnd;
+
+  if AnyHit then
+    Heat[PlayerIndex] := Min(1, Heat[PlayerIndex] + Delta * 0.55)
+  else
+    Heat[PlayerIndex] := Max(0, Heat[PlayerIndex] - Delta * 0.35);
+end;

@@ -45,6 +45,8 @@ uses
   UScreenSingController,
   UScreenHighScores,
   UThemes,
+  UPath,
+  URenderer,
   SysUtils,
   sdl2,
   md5;
@@ -58,6 +60,12 @@ const
   TemplateW     = 126;
 
 type
+  TNameMode = (nmCards, nmFaces, nmCamera);
+  TNameHit = record
+    K, I: integer;
+    X1, Y1, X2, Y2: single;
+  end;
+
   TScreenName = class(TMenu)
     private
       PlayersCount:  cardinal;
@@ -104,6 +112,46 @@ type
       procedure StoreTemplate(Index: integer);
       procedure RefreshTemplates;
 
+    private // neue Ansicht, siehe UScreenName_Modern.inc
+      Mode:       TNameMode;
+      Row, Col:   integer;
+      FreshName:  boolean;
+      FaceSel:    integer;
+      ShowTick:   cardinal;
+      CameraTick: cardinal;
+      ShotTick:   cardinal;
+      FlashTick:  cardinal;
+      ShotDone:   boolean;
+      ShotData:   array of byte;
+      ShotW, ShotH, ShotStride: integer;
+      Hits:       array of TNameHit;
+      Lift, CardX: array [0..UIni.IMaxPlayerCount-1] of single;
+      ActLit:     array [0..5] of single;
+      FavLit:     array [0..TemplateCount-1] of single;
+
+      function FaceTexture(Avatar: integer): TTexture;
+      procedure Hit(Kind, Index: integer; X, Y, W, H: single);
+      procedure ModernShow;
+      procedure SetRow(NewRow: integer);
+      procedure SetFace(Avatar: integer);
+      procedure Celebrate(Index: integer);
+      procedure AddFace(const FileName: IPath);
+      procedure OpenCamera;
+      procedure CloseCamera;
+      procedure DoAction(Action: integer);
+      procedure UseTemplate(Index: integer);
+      function ModernKey(PressedKey: cardinal; CharCode: UCS4Char): boolean;
+      function ModernMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean;
+      procedure DrawCards(Age: single);
+      procedure DrawActions(Age: single);
+      procedure DrawFavorites(Age: single);
+      procedure DrawFaces;
+      procedure DrawCamera;
+      function DrawModern: boolean;
+
+    public
+      procedure TakeFile(const FileName: IPath);
+
     public
       Goto_SingScreen: boolean; //If true then next Screen in SingScreen
       
@@ -149,13 +197,18 @@ uses
   ULog,
   UMain,
   UMenuButton,
-  UPath,
-  URenderer,
+  UMaterial,
+  UPaint,
+  UPhoto,
+  UStage,
+  UWebcam,
   USkins,
   USongs,
   UTime,
   UUnicodeUtils,
   Math;
+
+{$I UScreenName_Modern.inc}
 
 function TScreenName.ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean;
 var
@@ -163,6 +216,14 @@ var
   Btn: integer;
 begin
   Result := true;
+
+  if MaterialsActive then
+  begin
+    X := Round((X / (ScreenW / Screens)) * RenderW);
+    if (X > RenderW) then
+      X := X - RenderW;
+    Exit(ModernMouse(MouseButton, BtnDown, X, Round((Y / ScreenH) * RenderH)));
+  end;
 
   inherited ParseMouse(MouseButton, BtnDown, X, Y);
   SetTextInput(Button[PlayerName].Selected);
@@ -304,10 +365,17 @@ begin
   if (PressedDown) then
   begin // Key Down
 
+    if MaterialsActive then
+    begin
+      if ModernKey(PressedKey, CharCode) then
+        Exit;
+      Interaction := 0;
+    end;
+
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
     + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT);
 
-    if (not Button[PlayerName].Selected) then
+    if (not Button[PlayerName].Selected) and not MaterialsActive then
     begin
       // check normal keys
       case PressedKey of
@@ -1022,6 +1090,8 @@ begin
       AvatarPlayerTextures[I+1].ColG := Col.G;
       AvatarPlayerTextures[I+1].ColB := Col.B;
     end;
+    if MaterialsActive then
+      AvatarPlayerTextures[I+1].Mat := MAT_FACE;
   end;
 end;
 
@@ -1068,6 +1138,9 @@ begin
   isScrolling := false;
 
   Interaction := 0;
+
+  if MaterialsActive then
+    ModernShow;
 
   if not Help.SetHelpID(ID) then
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenName');
@@ -1222,6 +1295,9 @@ var
   dt: real;
   I: integer;
 begin
+  if MaterialsActive then
+    Exit(DrawModern);
+
   //inherited Draw;
   //heres a little Hack, that causes the Statics
   //are Drawn after the Buttons because of some Blending Problems.

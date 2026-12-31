@@ -102,6 +102,7 @@ uses
   ULuaParty,
   ULuaScreenSing,
   UTime,
+  UPath,
   UWebcam;
   //UVideoAcinerella;
 
@@ -528,6 +529,16 @@ begin
           end;
         end;
       end;
+      SDL_DROPFILE: // Bild auf das Fenster gezogen: Foto fuer den aktuellen Spieler
+      begin
+        if (Event.drop._file <> nil) then
+        begin
+          if (Display.CurrentScreen = @ScreenName) and (Display.NextScreen = nil) then
+            ScreenName.TakeFile(Path(UTF8String(Event.drop._file)));
+          SDL_free(Event.drop._file);
+        end;
+      end;
+
       SDL_WINDOWEVENT://SDL_WINDOWEVENT_RESIZED:
       begin
         case Event.window.event of

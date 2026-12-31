@@ -351,6 +351,8 @@ uses
   UGraphic,
   UHelp,
   ULog,
+  UMaterial,
+  UStage,
   UMain,
   UMenuButton,
   UMenuStatic,
@@ -3453,11 +3455,20 @@ begin
   //This should cause no Problems because all Buttons on this screen
   //Has Z Position.
   //Draw BG
+  if MaterialsActive then
+  begin
+    // das Buehnenlicht nimmt die Farben des gewaehlten Covers an
+    if (Interaction >= 0) and (Interaction <= High(Button)) and not Button[Interaction].Texture.IsEmpty then
+      Stage.TakeColors(Button[Interaction].Texture);
+    Statics[StaticActual].Texture.Mat := MAT_COVER;
+  end;
   DrawBG;
 
   // StaticsList
   for I := 0 to High(StaticsList) do
   begin
+    if MaterialsActive and (StaticsList[I].Texture.Mat.Kind = mkPlain) then
+      StaticsList[I].Texture.Mat := MAT_THUMB;
     StaticsList[I].Draw;
   end;
 
@@ -3537,6 +3548,15 @@ begin
         // todo: there's probably a better way to set the selected one
         //  but it's better than every not-yet-selected button being rendered as selected
         Button[I].SetSelect(I = Interaction);
+        if MaterialsActive then
+        begin
+          Button[I].Texture.Mat := MAT_COVER;
+          if (TSongMenuMode(Ini.SongMenu) = smRoulette) and (I <> Interaction) then
+            // seitliche Cover drehen sich in den Raum
+            Button[I].Texture.TiltX := -EnsureRange((Button[I].Texture.X + Button[I].Texture.W / 2 - 400) / 230, -1, 1) * 0.62
+          else
+            Button[I].Texture.TiltX := 0;
+        end;
         Button[I].Draw;
     end;
   end;

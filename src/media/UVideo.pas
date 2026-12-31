@@ -65,6 +65,7 @@ uses
   UMusic,
   UGraphicClasses,
   UGraphic,
+  UMaterial,
   URenderer,
   UPath;
 
@@ -1103,6 +1104,7 @@ end;
 
 procedure TVideo_FFmpeg.Draw();
 var
+  CX, CY, CW, CH, U, V: single;
   ScreenRect:   TRectCoords;
   TexRect:      TRectCoords;
 begin
@@ -1138,6 +1140,34 @@ begin
     TexX2 := TexRect.Right;
     TexY2 := TexRect.Lower;
   end;
+  // kleine Vorschau in der Songauswahl: runde Ecken wie die Cover
+  if MaterialsActive and (fWidth < RenderW * 0.6) then
+  begin
+    fFrameTex.Mat := MAT_COVER;
+    // sichtbaren Ausschnitt selbst schneiden, damit die Rundung an seinen Ecken sitzt
+    with fFrameTex do
+    begin
+      CX := Max(X, fPosX);
+      CW := Min(X + W, fPosX + fWidth) - CX;
+      CY := Max(Y, fPosY);
+      CH := Min(Y + H, fPosY + fHeight) - CY;
+      if (W > 0) and (H > 0) and (CW > 0) and (CH > 0) then
+      begin
+        U := (TexX2 - TexX1) / W;
+        V := (TexY2 - TexY1) / H;
+        TexX1 := TexX1 + (CX - X) * U;
+        TexX2 := TexX1 + CW * U;
+        TexY1 := TexY1 + (CY - Y) * V;
+        TexY2 := TexY1 + CH * V;
+        X := CX;
+        Y := CY;
+        W := CW;
+        H := CH;
+      end;
+    end;
+  end
+  else
+    fFrameTex.Mat := NO_MATERIAL;
   Renderer.DrawTexture(fFrameTex);
 
   //draw black borders

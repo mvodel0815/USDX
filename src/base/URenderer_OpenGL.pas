@@ -82,6 +82,20 @@ type
 
       MappedBuffer: PGLfloat; // OpenGL 2.0 doesn't support mapped buffers, so we manage it ourself.
 
+      // Eigene Oberflaechen, siehe URenderer_Material.inc
+      MatProgram, StageProgram, MoodProgram, CopyProgram: GLuint;
+      MatU: array[0..22] of GLint;
+      StageU: array[0..7] of GLint;
+      MoodU: array[0..2] of GLint;
+      BackTexture, MoodTexture, StageTexture: GLuint;
+      MoodFBO, StageFBO: GLuint;
+      BackW, BackH, StageW, StageH: integer;
+      StageTime, StageBeat: single;
+
+      procedure InitMaterials(const Header: string);
+      procedure FreeMaterials();
+      procedure DrawMaterial(Texture: TTexture);
+      procedure DrawFullQuad();
       procedure InitShaderPrograms();
       procedure InitBuffers();
       procedure BindMainVertexAttrib();
@@ -132,6 +146,11 @@ type
       procedure ResetState(); override;
       function GetFrameBufferData(out RowSize: integer): PByte; override;
       function CreateEmptyTexture(const Identifier: IPath): TTexture; override;
+      procedure DrawStage(const State: TStageState); override;
+      procedure DrawStageLight(const State: TStageState); override;
+      procedure CaptureBackdrop(); override;
+      procedure UpdateMood(Cover: TTexture; const House: TMoodColors; Mixing: single); override;
+      procedure SetAdditive(Enabled: boolean); override;
 
   end;
 
@@ -168,12 +187,14 @@ type
 
 implementation
 
+
 {$IFDEF FPC}
   {$POINTERMATH ON}
 {$ENDIF}
 
 uses
   Math,
+  UMaterial,
   UGraphic,
   ULog,
   SysUtils;
@@ -475,6 +496,7 @@ end;
 
 destructor TRenderer_OpenGLBase.Destroy();
 begin
+  FreeMaterials;
   glDeleteProgram(MainProgram);
   glDeleteProgram(TextProgram);
   glDeleteProgram(LineStripProgram);
@@ -900,8 +922,15 @@ begin
   {$ENDIF};
 end;
 
+{$I URenderer_Material.inc}
+
 procedure TRenderer_OpenGLBase.DrawTexture(Texture: TTexture);
 begin
+  if (Texture.Mat.Kind <> mkPlain) and (fSupportsMaterials or (Texture.Mat.Kind = mkHidden)) then
+  begin
+    DrawMaterial(Texture);
+    Exit;
+  end;
   DrawTexture(Texture, MainProgram, UpdateTransformMain, TransformLocationMain);
 end;
 
@@ -1768,6 +1797,10 @@ end;
 constructor TRenderer_OpenGL3.Create(glcontext: TSDL_GLContext; MajorVersion, MinorVersion: integer);
 begin
   inherited Create(glcontext, MajorVersion, MinorVersion);
+  if ((MajorVersion > 3) or ((MajorVersion = 3) and (MinorVersion >= 2))) then
+    InitMaterials(GLSL_CORE_HEADER)
+  else
+    InitMaterials(GLSL_COMPAT_HEADER);
 end;
 
 procedure TRenderer_OpenGL3.SetDepthRange(NearVal, FarVal: single);

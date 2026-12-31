@@ -174,6 +174,8 @@ uses
   UImage,
   ULog,
   UMain,
+  UMaterial,
+  UStage,
   UTime,
   ULanguage,
   UPathUtils
@@ -307,6 +309,18 @@ begin
     FadeTex[i] := Renderer.CreateTexture(nil, PATH_NONE, TexW, TexH, TEXTURE_TYPE_PLAIN);
 end;
 
+function PopupVisible: boolean;
+
+begin
+  Result := ((ScreenPopupError <> nil) and ScreenPopupError.Visible) or
+    ((ScreenPopupInfo <> nil) and ScreenPopupInfo.Visible) or
+    ((ScreenPopupCheck <> nil) and ScreenPopupCheck.Visible) or
+    ((ScreenPopupInsertUser <> nil) and ScreenPopupInsertUser.Visible) or
+    ((ScreenPopupSendScore <> nil) and ScreenPopupSendScore.Visible) or
+    ((ScreenPopupScoreDownload <> nil) and ScreenPopupScoreDownload.Visible) or
+    ((ScreenPopupHelp <> nil) and ScreenPopupHelp.Visible);
+end;
+
 function TDisplay.Draw: boolean;
 var
   S:               integer;
@@ -342,6 +356,10 @@ begin
     begin
       ePreDraw.CallHookChain(false);
       CurrentScreen.Draw;
+
+      Stage.DrawSparks;
+      if MaterialsActive and PopupVisible then
+        Renderer.CaptureBackdrop;
 
       // popup
       if (ScreenPopupError <> nil) and ScreenPopupError.Visible then
@@ -481,6 +499,7 @@ begin
         CurrentScreen.ShowFinish := false;
         CurrentScreen := NextScreen;
         NextScreen := nil;
+        Stage.Clear;
         if not BlackScreen then
         begin
           CurrentScreen.OnShowFinish;
