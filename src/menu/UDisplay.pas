@@ -365,7 +365,10 @@ begin
     if (not assigned(NextScreen)) and (not BlackScreen) then
     begin
       ePreDraw.CallHookChain(false);
-      CurrentScreen.Draw;
+      // the phone panel of the stage design covers the whole picture; both share
+      // one clock for their entrance, so only one of them may be drawn
+      if PopupVisible or not (BuehneAn and HandyAnzeige.Visible) then
+        CurrentScreen.Draw;
 
       Stage.DrawSparks;
       if MaterialsActive and PopupVisible then
