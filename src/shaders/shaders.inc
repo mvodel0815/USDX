@@ -118,13 +118,15 @@ const
     '    float tube = sqrt(max(0.0, 1.0 - y * y));' + #10 +
     '    if (kind == 2)' + #10 +
     '    {' + #10 +
-    '      c = mix(g * 0.75, tint.rgb * (0.30 + 0.35 * tube), 0.50);' + #10 +
-    '      c += tint.rgb * pow(1.0 - tube, 2.0) * 0.75;' + #10 +
+    '      vec3 full = vivid(tint.rgb, 1.35);' + #10 +
+    '      c = mix(g * 0.6, full * (0.52 + 0.50 * tube), 0.94);' + #10 +
+    '      c += full * pow(1.0 - tube, 2.0) * 0.55;' + #10 +
     '    }' + #10 +
     '    else' + #10 +
     '    {' + #10 +
     '      float w = noise(vec2(q.x * 0.035 - time * 1.9, y * 1.3 + time * 0.3)) * 0.6 + noise(vec2(q.x * 0.09 - time * 3.1, y * 2.5)) * 0.4;' + #10 +
-    '      c = tint.rgb * (0.55 + 0.75 * tube * tube) + tint.rgb * w * 0.55 + vec3(0.55) * pow(tube, 10.0) * (0.35 + 0.65 * w) * (0.8 + 0.4 * beat);' + #10 +
+    '      vec3 full = vivid(tint.rgb, 1.35);' + #10 +
+    '      c = full * (0.70 + 0.85 * tube * tube) + full * w * 0.60 + vec3(0.55) * pow(tube, 10.0) * (0.35 + 0.65 * w) * (0.8 + 0.4 * beat);' + #10 +
     '      float head = exp(-max(0.0, size.x - q.x) / 16.0) * amount;' + #10 +
     '      c += head * (tint.rgb * 0.6 + 0.8);' + #10 +
     '    }' + #10 +

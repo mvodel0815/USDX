@@ -89,6 +89,17 @@ type
       TimesSungTot: word;
   end;
 
+  { Bestenliste und Durchschnitt eines Songs fuer die Songauswahl }
+  TSongStats = record
+    Top: array of record
+      Name:  UTF8String;
+      Score: integer;
+    end;
+    Singers: integer;  // verschiedene Saenger
+    Runs:    integer;  // alle Ergebnisse
+    Average: integer;  // Durchschnitt aller Ergebnisse
+  end;
+
   PUserInfo = ^TUserInfo;
   TUserInfo = record
     Username:     UTF8String;
@@ -149,6 +160,7 @@ type
       function ReadMedia_Score(Artist, Title: UTF8String; WebID, Level: integer): integer;
       function ReadUser_Score(Artist, Title: UTF8String; WebID, Level: integer): string;
 
+      function ReadSongStats(Song: TSong; Level: integer; Count: integer = 5): TSongStats;
       function ReadMax_ScoreLocal(Song: TSong; Level: integer): integer;
       function ReadMedia_ScoreLocal(Song: TSong; Level: integer): integer;
       function ReadUser_ScoreLocal(Song: TSong; Level: integer): string;
@@ -1356,6 +1368,53 @@ begin
 
   Result := User_Score;
 
+end;
+
+(**
+ * Beste Saenger (jeder nur einmal), Durchschnitt und Anzahl der Saenger.
+ * Liest nur. Ergebnisse aus Solo- und Duettrunden zaehlen gemeinsam, weil aeltere
+ * Statistiken nicht zwischen beiden unterscheiden.
+ *)
+function TDataBaseSystem.ReadSongStats(Song: TSong; Level: integer; Count: integer): TSongStats;
+var
+  Table: TSQLiteUniTable;
+  Sum:   int64;
+begin
+  SetLength(Result.Top, 0);
+  Result.Singers := 0;
+  Result.Runs := 0;
+  Result.Average := 0;
+  if (not Assigned(ScoreDB)) or (Song = nil) then
+    Exit;
+  Sum := 0;
+  Table := nil;
+  try
+    Table := ScoreDB.GetUniTable(
+      'SELECT [Player], MAX([Score]) AS [Best], COUNT(*) AS [Runs], SUM([Score]) AS [Total] ' +
+      'FROM [' + cUS_Scores + '] WHERE [Difficulty] = ? AND [SongID] IN (' +
+      'SELECT [ID] FROM [' + cUS_Songs + '] WHERE [Artist] = ? AND [Title] = ?) ' +
+      'GROUP BY [Player] ORDER BY [Best] DESC, [Player] ASC',
+      [Level, Song.Artist, Song.Title]);
+    while not Table.EOF do
+    begin
+      if Length(Result.Top) < Count then
+      begin
+        SetLength(Result.Top, Length(Result.Top) + 1);
+        Result.Top[High(Result.Top)].Name := Table.FieldByName['Player'];
+        Result.Top[High(Result.Top)].Score := Table.FieldAsInteger(Table.FieldIndex['Best']);
+      end;
+      Inc(Result.Singers);
+      Inc(Result.Runs, Table.FieldAsInteger(Table.FieldIndex['Runs']));
+      Inc(Sum, Table.FieldAsInteger(Table.FieldIndex['Total']));
+      Table.Next;
+    end;
+  except
+    on E: Exception do
+      Log.LogError(E.Message, 'TDataBaseSystem.ReadSongStats');
+  end;
+  Table.Free;
+  if Result.Runs > 0 then
+    Result.Average := Round(Sum / Result.Runs);
 end;
 
 (**

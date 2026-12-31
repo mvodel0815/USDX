@@ -34,6 +34,7 @@ interface
 {$I switches.inc}
 
 uses
+  UCommon,
   UAvatars,
   UDisplay,
   UFiles,
@@ -60,7 +61,7 @@ const
   TemplateW     = 126;
 
 type
-  TNameMode = (nmCards, nmFaces, nmCamera);
+  TNameMode = (nmCards, nmFaces, nmCamera, nmEdit);
   TNameHit = record
     K, I: integer;
     X1, Y1, X2, Y2: single;
@@ -127,7 +128,21 @@ type
       Hits:       array of TNameHit;
       Lift, CardX: array [0..UIni.IMaxPlayerCount-1] of single;
       ActLit:     array [0..5] of single;
-      FavLit:     array [0..TemplateCount-1] of single;
+      FavLit:     array of single;
+      FavFirst:   integer;   // erster sichtbarer Platz der Spielerliste
+      FavShift:   single;    // dasselbe, gleitend
+      FavHover:   integer;   // Platz unter der Maus, -1 = keiner
+
+      // Spieler anlegen und bearbeiten
+      Editing:    boolean;
+      EditIndex:  integer;   // Platz in der Spielerliste, -1 = neuer Spieler
+      EditPlace:  integer;   // gewuenschter Platz, 0..11 = F1..F12
+      EditAvatar: integer;
+      EditFocus:  integer;
+      EditSure:   boolean;
+      EditName:   UTF8String;
+      EditLit:    array [0..6] of single;
+
 
       function FaceTexture(Avatar: integer): TTexture;
       procedure Hit(Kind, Index: integer; X, Y, W, H: single);
@@ -140,6 +155,23 @@ type
       procedure CloseCamera;
       procedure DoAction(Action: integer);
       procedure UseTemplate(Index: integer);
+
+      // Spielerliste: Platz 0..11 sind die Vorlagen F1..F12, dahinter beliebig viele
+      function BookCount: integer;
+      function BookName(Index: integer): UTF8String;
+      function BookAvatar(Index: integer): integer;
+      function BookFind(const Name: UTF8String): integer;
+      procedure BookSet(Index: integer; const Name, Avatar: UTF8String);
+      function BookFree: integer;
+      function WhoName: UTF8String;
+      function WhoColor: TRGB;
+      procedure Focus;
+      procedure OpenEdit(Index, Place: integer);
+      procedure CloseEdit;
+      procedure SaveEdit;
+      procedure DeleteEdit;
+      procedure EditKey(PressedKey: cardinal; CharCode: UCS4Char);
+      procedure DrawEdit;
       function ModernKey(PressedKey: cardinal; CharCode: UCS4Char): boolean;
       function ModernMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean;
       procedure DrawCards(Age: single);
@@ -151,6 +183,8 @@ type
 
     public
       procedure TakeFile(const FileName: IPath);
+      { Gesicht eines Spielers aus der Spielerliste, nil wenn unbekannt }
+      function FaceOf(const Name: UTF8String): TTexture;
 
     public
       Goto_SingScreen: boolean; //If true then next Screen in SingScreen
@@ -190,7 +224,6 @@ implementation
 
 uses
 
-  UCommon,
   UGraphic,
   UHelp,
   ULanguage,
@@ -461,6 +494,10 @@ begin
             for J := 1 to UIni.IPlayersVals[CountIndex] do
               if (Ini.Name[J-1] <> '') and (Ini.NameTemplate[I] = Ini.Name[J-1]) then
                 Ini.NameTemplateAvatar[I] := Ini.PlayerAvatar[J-1];
+          for I := 0 to High(Ini.MorePlayers) do
+            for J := 1 to UIni.IPlayersVals[CountIndex] do
+              if (Ini.Name[J-1] <> '') and (Ini.MorePlayers[I].Name = Ini.Name[J-1]) then
+                Ini.MorePlayers[I].Avatar := Ini.PlayerAvatar[J-1];
           Ini.SaveNameTemplates;
 
           LoadPlayersFromIni;
@@ -945,26 +982,24 @@ begin
 end;
 
 // sets up Player and the avatar textures from the player settings in Ini
-// Puts name and avatar of a template on the current player and goes on to the next one,
-// so F2, F1, Return is enough for a duet. The color stays with the position (= microphone).
+// Puts name and avatar of a template on the current player. The color stays with
+// the position (= microphone), the other players are left alone.
 procedure TScreenName.ApplyTemplate(Index: integer);
 var
   I, Count, OldAvatar, NewAvatar: integer;
   OldName: UTF8String;
 begin
-  if (Ini.NameTemplate[Index] = '') then
+  if (BookName(Index) = '') then
     Exit;
 
   Count     := UIni.IPlayersVals[CountIndex];
   OldName   := PlayerNames[PlayerIndex];
   OldAvatar := PlayerAvatars[PlayerIndex];
-  NewAvatar := GetArrayIndex(AvatarsMD5, Ini.NameTemplateAvatar[Index]);
-  if (NewAvatar < 0) then
-    NewAvatar := 0;
+  NewAvatar := BookAvatar(Index);
 
   // already chosen for someone else: both change places
   for I := 0 to Count-1 do
-    if (I <> PlayerIndex) and (PlayerNames[I] = Ini.NameTemplate[Index]) then
+    if (I <> PlayerIndex) and (PlayerNames[I] = BookName(Index)) then
     begin
       NewAvatar        := PlayerAvatars[I];
       PlayerNames[I]   := OldName;
@@ -974,13 +1009,10 @@ begin
       break;
     end;
 
-  PlayerNames[PlayerIndex]   := Ini.NameTemplate[Index];
+  PlayerNames[PlayerIndex]   := BookName(Index);
   PlayerAvatars[PlayerIndex] := NewAvatar;
   Text[PlayerCurrentText[PlayerIndex]].Text := PlayerNames[PlayerIndex];
   SetPlayerAvatar(PlayerIndex);
-
-  if (Count > 1) then
-    PlayerIndex := (PlayerIndex + 1) mod Count;
 
   RefreshProfile();
   AvatarTarget := PlayerAvatars[PlayerIndex];

@@ -683,8 +683,23 @@ begin
     Result := True;
 end;
 
+{ Ansichten, in denen die Cursortasten der Anordnung auf dem Bildschirm folgen }
+function Steered(Screen: TMenu): boolean;
+const
+  NAMES = ' TScreenMain TScreenOptions TScreenStatMain TScreenEdit TScreenPartyOptions ' +
+          'TScreenPartyRounds TScreenPartyTournamentOptions TScreenJukeboxPlaylist ' +
+          'TScreenOptionsGame TScreenOptionsGraphics TScreenOptionsSound TScreenOptionsLyrics ' +
+          'TScreenOptionsThemes TScreenOptionsAdvanced TScreenOptionsJukebox TScreenOptionsInput ' +
+          'TScreenOptionsWebcam ';
+begin
+  Result := MaterialsActive and (Pos(' ' + Screen.ClassName + ' ', NAMES) > 0);
+end;
+
 function TDisplay.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown : boolean): boolean;
 begin
+  if PressedDown and (not assigned(NextScreen)) and assigned(CurrentScreen) and
+     Steered(CurrentScreen^) and CurrentScreen^.Steer(PressedKey) then
+    Exit(true);
   if (assigned(NextScreen)) then
     Result := NextScreen^.ParseInput(PressedKey, CharCode, PressedDown)
   else if (assigned(CurrentScreen)) then

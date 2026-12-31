@@ -276,9 +276,11 @@ end;
 procedure Write(X, Y, Size: single; Align: integer; const S: UTF8String; const C: TInk; Alpha: single; Bold: boolean; MaxW: single);
 var
   W: single;
+  Depth: boolean;
 begin
   if (S = '') or (Alpha <= 0.004) then
     Exit;
+  Depth := Renderer.DepthTest; // die Schriftausgabe schaltet ihn danach immer ein
   W := WriteWidth(Size, S, Bold);
   if (MaxW > 0) and (W > MaxW) then
   begin
@@ -298,6 +300,7 @@ begin
   SetFontPos(X, Y);
   PrintText(S);
   SetFontColor(1, 1, 1, 1);
+  Renderer.DepthTest := Depth;
 end;
 
 end.

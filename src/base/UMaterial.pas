@@ -132,7 +132,7 @@ const
     (Name: 'JukeboxTimeBar1'; Mat: (Kind: mkGlass; Radius: -1; Bevel: 5; Blur: 4; Gloss: 0.6; Shadow: 6; Glow: 0; Alpha: 1)),
     (Name: 'TimeBar'; Mat: (Kind: mkGlass; Radius: -1; Bevel: 3; Blur: 0; Gloss: 0.9; Shadow: 0; Glow: 1; Alpha: 1)),
     (Name: 'JukeboxTimeBar'; Mat: (Kind: mkGlass; Radius: -1; Bevel: 3; Blur: 0; Gloss: 0.9; Shadow: 0; Glow: 1; Alpha: 1)),
-    (Name: 'ScoreBG'; Mat: (Kind: mkGlass; Radius: 12; Bevel: 8; Blur: 3; Gloss: 0.9; Shadow: 10; Glow: 0.55; Alpha: 1)),
+    (Name: 'ScoreBG'; Mat: (Kind: mkGlass; Radius: 12; Bevel: 8; Blur: 3; Gloss: 0.9; Shadow: 10; Glow: 0.85; Alpha: 1)),
     (Name: 'SingBarBack'; Mat: (Kind: mkGlass; Radius: -1; Bevel: 4; Blur: 3; Gloss: 0.6; Shadow: 0; Glow: 0; Alpha: 1)),
     (Name: 'SingBarBar'; Mat: (Kind: mkGlass; Radius: -1; Bevel: 4; Blur: 0; Gloss: 0.9; Shadow: 0; Glow: 1; Alpha: 1)),
     (Name: 'ProgressBar'; Mat: (Kind: mkGlass; Radius: -1; Bevel: 4; Blur: 0; Gloss: 0.9; Shadow: 0; Glow: 1; Alpha: 1)),

@@ -11,6 +11,8 @@ var
   Heat:     array[0..UIni.IMaxPlayerCount-1] of single; // 0..1, wie gut es gerade laeuft
   HeatTick: array[0..UIni.IMaxPlayerCount-1] of cardinal;
   LastDone: array[0..UIni.IMaxPlayerCount-1] of TPopNote;
+  LineDone: array[0..UIni.IMaxPlayerCount-1] of integer;  // zuletzt gefeierte Zeile
+  LineTick: array[0..UIni.IMaxPlayerCount-1] of cardinal;
 
 function InkOf(PlayerIndex: integer): TInk;
 var
@@ -20,36 +22,26 @@ begin
   Result := Ink(C.R, C.G, C.B);
 end;
 
-{ Glasbahn eines Spielers mit feinen Notenlinien }
+{ Notenlinien eines Spielers }
 procedure ModernLane(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
 var
   Count: integer;
-  Y, H, Y1: single;
+  Y: single;
   C: TInk;
 begin
   if not (ScreenSing.settings.NotesVisible[PlayerIndex] or ScreenSing.Settings.InputVisible) then
     Exit;
   C := InkOf(PlayerIndex);
-  // bei zwei Reihen gehoert die Kopfzeile mit Gesicht und Punkten zur Bahn
-  if LineSpacing >= 15 then
-  begin
-    Y1 := Top - 53;
-    H := 176;
-  end
-  else
-  begin
-    Y1 := Top - 9;
-    H := 118;
-  end;
   PaintBegin;
+  // keine Flaeche hinter den Noten, die Schatten der Noten trennen sie vom Video;
+  // bei einer Serie glimmt der Boden in der Spielerfarbe
   if Heat[PlayerIndex] > 0.03 then
-    Shine(Left - 6, Y1, Right - Left + 12, H, C, 0.55 * Heat[PlayerIndex] * (0.7 + 0.3 * Stage.Beat), 26, 20);
-  Glass(Left - 6, Y1, Right - Left + 12, H, Blend(INK_GLASS, C, 0.10 + 0.16 * Heat[PlayerIndex]), 0, 20, 0.93);
+    Shine(Left + 40, Top + 7 * LineSpacing - 4, Right - Left - 80, 8, C, 0.34 * Heat[PlayerIndex] * (0.7 + 0.3 * Stage.Beat), 34, 20);
   if (Ini.NoteLines = 1) then
     for Count := 0 to 7 do
     begin
       Y := Top + Count * LineSpacing;
-      Renderer.DrawQuad(Left + 10, Y - 0.4, 0, Right - Left - 20, 0.8, 1, 1, 1, 0.09);
+      Renderer.DrawQuad(Left + 10, Y - 0.4, 0, Right - Left - 20, 0.8, 1, 1, 1, 0.16);
     end;
   PaintEnd;
 end;
@@ -147,6 +139,7 @@ begin
         T.H := H;
         T.Alpha := 1;
         T.Mat.Glow := 0;
+        T.Mat.Shadow := 9;
         T.ColR := 1; T.ColG := 1; T.ColB := 1;
         if Gold then
         begin
@@ -201,6 +194,8 @@ var
   C, Ink_: TInk;
   Active, AnyHit, Gold: boolean;
   Tick: cardinal;
+  Need, Got, I: integer;
+  Flash: single;
 begin
   if not ScreenSing.Settings.InputVisible then
     Exit;
@@ -216,6 +211,9 @@ begin
   Tick := SDL_GetTicks;
   Delta := Min(0.05, (Tick - HeatTick[PlayerIndex]) / 1000);
   HeatTick[PlayerIndex] := Tick;
+
+  Flash := 1 - (Tick - LineTick[PlayerIndex]) / 900;
+  Got := 0;
 
   PaintBegin;
   for N := 0 to Player[PlayerIndex].HighNote do
@@ -244,7 +242,13 @@ begin
       if Gold and Hit then
         Ink_ := INK_GOLD;
       if Hit then
-        Shine(X1, Y, X2 - X1, H, Ink_, 0.55 + 0.25 * Stage.Beat, 17);
+      begin
+        Inc(Got, Duration);
+        Shine(X1, Y, X2 - X1, H, Ink_, 0.80 + 0.20 * Stage.Beat, 20);
+        // ganze Zeile getroffen: alle Noten blitzen hell auf
+        if (Flash > 0) and (LineDone[PlayerIndex] = CurrentSong.Tracks[Track].CurrentLine) then
+          Shine(X1, Y, X2 - X1, H, Blend(INK_GOLD, INK_WHITE, 0.4), Flash, 34);
+      end;
       T.X := X1;
       T.Y := Y;
       T.W := X2 - X1;
@@ -282,6 +286,31 @@ begin
       end;
     end;
   PaintEnd;
+
+  // ganze Zeile getroffen (nur Anzeige, die Punkte rechnet das Spiel wie immer)
+  if LineDone[PlayerIndex] > CurrentSong.Tracks[Track].CurrentLine then
+    LineDone[PlayerIndex] := -1; // neuer Song
+  Need := 0;
+  with CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine] do
+  begin
+    for I := 0 to HighNote do
+      if Notes[I].NoteType <> ntFreestyle then
+        Inc(Need, Notes[I].Duration);
+    if (Need > 3) and (Got >= Need * 0.93) and (LineDone[PlayerIndex] <> CurrentSong.Tracks[Track].CurrentLine) then
+    begin
+      LineDone[PlayerIndex] := CurrentSong.Tracks[Track].CurrentLine;
+      LineTick[PlayerIndex] := Tick;
+      if Ini.EffectSing = 1 then
+        for I := 0 to HighNote do
+          if Notes[I].NoteType <> ntFreestyle then
+          begin
+            X1 := Left + (Notes[I].StartBeat + Notes[I].Duration / 2 - Notes[0].StartBeat) * Step;
+            Y := Top - (Notes[I].Tone - BaseNote) * LineSpacing / 2;
+            Stage.Spark(X1, Y, INK_GOLD.R, INK_GOLD.G, INK_GOLD.B, 9, 2.2);
+            Stage.Ring(X1, Y, C.R, C.G, C.B, 40);
+          end;
+    end;
+  end;
 
   if AnyHit then
     Heat[PlayerIndex] := Min(1, Heat[PlayerIndex] + Delta * 0.55)

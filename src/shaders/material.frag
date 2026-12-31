@@ -118,13 +118,15 @@ void main()
     float tube = sqrt(max(0.0, 1.0 - y * y));
     if (kind == 2)
     {
-      c = mix(g * 0.75, tint.rgb * (0.30 + 0.35 * tube), 0.50);
-      c += tint.rgb * pow(1.0 - tube, 2.0) * 0.75;
+      vec3 full = vivid(tint.rgb, 1.35);                      // satte Farbe, nur ein Hauch Hintergrund
+      c = mix(g * 0.6, full * (0.52 + 0.50 * tube), 0.94);
+      c += full * pow(1.0 - tube, 2.0) * 0.55;
     }
     else
     {
       float w = noise(vec2(q.x * 0.035 - time * 1.9, y * 1.3 + time * 0.3)) * 0.6 + noise(vec2(q.x * 0.09 - time * 3.1, y * 2.5)) * 0.4;
-      c = tint.rgb * (0.55 + 0.75 * tube * tube) + tint.rgb * w * 0.55 + vec3(0.55) * pow(tube, 10.0) * (0.35 + 0.65 * w) * (0.8 + 0.4 * beat);
+      vec3 full = vivid(tint.rgb, 1.35);
+      c = full * (0.70 + 0.85 * tube * tube) + full * w * 0.60 + vec3(0.55) * pow(tube, 10.0) * (0.35 + 0.65 * w) * (0.8 + 0.4 * beat);
       float head = exp(-max(0.0, size.x - q.x) / 16.0) * amount;
       c += head * (tint.rgb * 0.6 + 0.8);
     }

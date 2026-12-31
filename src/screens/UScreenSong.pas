@@ -310,6 +310,21 @@ type
 
       procedure SongScore;
 
+    private // Bestenliste der neuen Oberflaeche, siehe UScreenSong_Modern.inc
+      Stats:       TSongStats;
+      StatsShown:  boolean;
+      StatsSong:   integer;
+      StatsTick:   cardinal;
+      StaticPanel: integer;  // grosse Flaeche unter den Covern, -1 = keine
+      procedure LoadStats;
+      procedure DrawAverage(X, Y, W, H, A: single);
+      procedure DrawSinger(Place: integer; CX, CY, D, A: single);
+      procedure DrawStatsWide(X, Y, W, H: single; Places: integer);
+      procedure DrawStatsTall(X, Y, W, H: single);
+      procedure DrawStats;
+
+    public
+
       //Extensions
       procedure DrawExtensions;
 
@@ -353,6 +368,7 @@ uses
   ULog,
   UMaterial,
   UStage,
+  UPaint,
   UMain,
   UMenuButton,
   UMenuStatic,
@@ -371,6 +387,8 @@ const
   PREVIEW_DEBOUNCE_MS = 150;
   // Only open video shortly before it will be played
   VIDEO_PREVIEW_DELAY_MS = 1000;
+
+{$I UScreenSong_Modern.inc}
 
 // ***** Public methods ****** //
 function TScreenSong.EnsureMedleyData(SongIndex: integer; MinSource: TMedleySource): boolean;
@@ -1965,6 +1983,13 @@ begin
   inherited Create;
 
   LoadFromTheme(Theme.Song);
+
+  StaticPanel := -1;
+  StatsSong := -1;
+  if MaterialsActive then
+    for I := 0 to High(Statics) do
+      if Statics[I].Texture.W > 700 then
+        StaticPanel := I;
 
   TextArtist := AddText(Theme.Song.TextArtist);
   TextTitle  := AddText(Theme.Song.TextTitle);
@@ -3606,6 +3631,13 @@ begin
   if (CatSongs.Song[Interaction].isDuet) then
     ColorDuetNameSingers();
 
+  // ohne Statistik, etwa bei einem Ordner, reicht eine flache Leiste
+  if (StaticPanel >= 0) and (TSongMenuMode(Ini.SongMenu) = smRoulette) then
+    if StatsShown or MakeMedley or (Mode <> smNormal) then
+      Statics[StaticPanel].Texture.H := 218
+    else
+      Statics[StaticPanel].Texture.H := 72;
+
   // Statics
   for I := 0 to High(Statics) do
     Statics[I].Draw;
@@ -3613,6 +3645,9 @@ begin
   // and texts
   for I := 0 to High(Text) do
     Text[I].Draw;
+
+  if MaterialsActive then
+    DrawStats;
 
   Equalizer.Draw;
 
@@ -4772,6 +4807,11 @@ procedure TScreenSong.SongScore;
     setVisible(elements, true);
   end;
 begin
+  if MaterialsActive then
+  begin
+    LoadStats;
+    Exit;
+  end;
 
   if (CatSongs.Song[Interaction].isDuet) or (RapToFreestyle) or ((Mode <> smNormal) or (Ini.ShowScores = 0) or (CatSongs.Song[Interaction].Edition = '') or ((Ini.ShowScores = 1) and ((Text[TextMaxScore2].Text = '0') and (Text[TextMaxScoreLocal].Text = '0')))) then
   begin
