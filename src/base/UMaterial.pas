@@ -52,6 +52,7 @@ type
     mkNote,      // offene Note
     mkSung,      // gesungene Note
     mkGlow,      // weiches Leuchten
+    mkBackdrop,  // Bild gross und unscharf als Hintergrund
     mkHidden     // wird nicht gezeichnet
   );
 
@@ -71,6 +72,8 @@ const
   MAT_COVER:   TMaterial = (Kind: mkPicture; Radius: 14; Bevel: 9; Blur: 0; Gloss: 0.55; Shadow: 20; Glow: 0; Alpha: 1);
   MAT_THUMB:   TMaterial = (Kind: mkPicture; Radius: 7; Bevel: 4; Blur: 0; Gloss: 0.4; Shadow: 8; Glow: 0; Alpha: 1);
   MAT_FACE:    TMaterial = (Kind: mkPicture; Radius: -1; Bevel: 6; Blur: 0; Gloss: 0.5; Shadow: 12; Glow: 0; Alpha: 1);
+  MAT_PICTURE: TMaterial = (Kind: mkPicture; Radius: 0; Bevel: 0; Blur: 0; Gloss: 0; Shadow: 26; Glow: 0; Alpha: 1);
+  MAT_BACKDROP: TMaterial = (Kind: mkBackdrop; Radius: 0; Bevel: 0; Blur: 0.09; Gloss: 0; Shadow: 0; Glow: 0; Alpha: 1);
   MAT_LANE:    TMaterial = (Kind: mkGlass; Radius: 20; Bevel: 12; Blur: 3.2; Gloss: 0.5; Shadow: 18; Glow: 0; Alpha: 1);
 
 var

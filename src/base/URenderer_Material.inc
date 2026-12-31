@@ -169,7 +169,7 @@ var
   end;
 
 const
-  KINDS: array[TMaterialKind] of integer = (0, 0, 1, 2, 4, 3, 0);
+  KINDS: array[TMaterialKind] of integer = (0, 0, 1, 2, 4, 3, 6, 0);
 begin
   Tex := TTexture_OpenGL(Texture);
   M := Tex.Mat;

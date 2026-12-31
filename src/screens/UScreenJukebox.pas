@@ -2184,7 +2184,7 @@ begin
       end;
     end;
 
-    fCurrentVideo.AspectCorrection := acoLetterBox;
+    fCurrentVideo.AspectCorrection := VIDEO_FIT[Ini.VideoFit];
     fCurrentVideo.SetScreen(ScreenAct);
     fCurrentVideo.Draw;
     //DrawBlackBars();

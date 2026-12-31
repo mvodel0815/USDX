@@ -180,6 +180,7 @@ type
       MovieSize:      integer;
       VideoPreview:   integer;
       VideoEnabled:   integer;
+      VideoFit:       integer;
       PreferredCodecNames: string;
 
       // Sound
@@ -391,6 +392,7 @@ const
   IMovieSize:        array[0..2] of UTF8String  = ('Half', 'Full [Vid]', 'Full [BG+Vid]');
   IVideoPreview:     array[0..1] of UTF8String  = ('Off', 'On');
   IVideoEnabled:     array[0..1] of UTF8String  = ('Off', 'On');
+  IVideoFit:         array[0..2] of UTF8String  = ('Auto', 'Whole', 'Half');
 
   IClickAssist:      array[0..1] of UTF8String  = ('Off', 'On');
   IBeatClick:        array[0..1] of UTF8String  = ('Off', 'On');
@@ -517,6 +519,7 @@ var
   IMovieSizeTranslated:        array[0..2] of UTF8String  = ('Half', 'Full [Vid]', 'Full [BG+Vid]');
   IVideoPreviewTranslated:     array[0..1] of UTF8String  = ('Off', 'On');
   IVideoEnabledTranslated:     array[0..1] of UTF8String  = ('Off', 'On');
+  IVideoFitTranslated:         array[0..2] of UTF8String  = ('Auto', 'Whole', 'Half');
 
   IClickAssistTranslated:      array[0..1] of UTF8String  = ('Off', 'On');
   IBeatClickTranslated:        array[0..1] of UTF8String  = ('Off', 'On');
@@ -750,6 +753,10 @@ begin
 
   IVideoPreviewTranslated[0]          := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   IVideoPreviewTranslated[1]          := ULanguage.Language.Translate('OPTION_VALUE_ON');
+
+  IVideoFitTranslated[0]              := ULanguage.Language.Translate('OPTION_VALUE_FIT_AUTO');
+  IVideoFitTranslated[1]              := ULanguage.Language.Translate('OPTION_VALUE_FIT_WHOLE');
+  IVideoFitTranslated[2]              := ULanguage.Language.Translate('OPTION_VALUE_FIT_HALF');
 
   IVideoEnabledTranslated[0]          := ULanguage.Language.Translate('OPTION_VALUE_OFF');
   IVideoEnabledTranslated[1]          := ULanguage.Language.Translate('OPTION_VALUE_ON');
@@ -1644,6 +1651,9 @@ begin
   // VideoEnabled
   VideoEnabled := ReadArrayIndex(IVideoEnabled, IniFile, 'Graphics', 'VideoEnabled', 1);
 
+  // VideoFit
+  VideoFit := ReadArrayIndex(IVideoFit, IniFile, 'Graphics', 'VideoFit', 0);
+
   PreferredCodecNames := IniFile.ReadString('Graphics', 'PreferredCodecs', '');
 
   // ClickAssist
@@ -1972,6 +1982,9 @@ begin
 
     // VideoEnabled
     IniFile.WriteString('Graphics', 'VideoEnabled', IVideoEnabled[VideoEnabled]);
+
+    // VideoFit
+    IniFile.WriteString('Graphics', 'VideoFit', IVideoFit[VideoFit]);
 
     // ClickAssist
     IniFile.WriteString('Sound', 'ClickAssist', IClickAssist[ClickAssist]);

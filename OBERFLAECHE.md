@@ -11,7 +11,9 @@ Das Programm zeichnet seine Oberfläche selbst: Glas mit Unschärfe und Lichtbre
 - **Spielerliste:** beliebig viele Spieler, die ersten zwölf liegen auf F1 bis F12. Das Plus am Anfang oder Einfg nimmt einen neuen auf, E oder der Stift bearbeitet Name, Bild und Taste, Entf löscht nach Rückfrage. Ergebnisse in der Statistik bleiben davon unberührt. Gespeichert wird in der config.ini, ab Platz 13 im Abschnitt `[PlayerList]`.
 - **Songauswahl:** beste fünf Sänger (jeder einmal), Durchschnitt, Anzahl der Sänger und Auftritte für die Schwierigkeit des ersten Spielers. Solo- und Duettergebnisse zählen gemeinsam. Abschalten: Optionen → Spiel → Punktzahl anzeigen.
 - **Singen:** offene Noten sind dunkel mit farbigem Rand, getroffene leuchten in der Spielerfarbe, danebengesungene sind grau. Goldene Noten bleiben gold.
+- **Video:** Optionen → Grafik → Videoformat. „Automatik“ füllt den Bildschirm, solange mindestens 72 % des Bildes sichtbar bleiben, und schneidet eingebrannte schwarze Balken nach etwa zwei Sekunden weg. Quadratische Cover und Hochkantvideos bleiben ganz und stehen vor ihrem unscharfen Abbild. „Ganzes Bild“ beschneidet nichts. Beim Singen schaltet A bis zum nächsten Neuaufbau durch die drei Formate.
 - **Bestenliste nach dem Song:** Siegertreppe mit Gesichtern und Medaillen, weitere Plätze als Liste (Pfeil hoch/runter: 5 bis 20 Einträge, links/rechts: Schwierigkeit). „NEU“ markiert die gerade gesungenen Ergebnisse.
+- **Statistiken:** Übersicht mit Kennzahlen, bei den besten Sängern auch Lieder (jedes einmal gezählt), Auftritte und Bestwert. Sortiert wird nach dem Durchschnitt aller Auftritte.
 - **Fotos:** per Webcam, Dateiauswahl oder durch Ziehen einer Bilddatei auf das Fenster. Sie liegen quadratisch zugeschnitten im Ordner `avatars`. Es gilt die Kamera aus Optionen → Webcam, sonst die erste gefundene.
 - **Effekte abschalten:** Optionen → Erweitert → Singeffekte.
 
@@ -31,10 +33,12 @@ Eine INI-Datei in `themes/Rampenlicht` genügt. Unter `[Textures]` ersetzt jeder
 | `src/base/UPhoto.pas` | Spielerfotos |
 | `src/base/UDraw_Modern.inc` | Notenbahnen und Noten |
 | `src/screens/UScreenName_Modern.inc`, `UScreenSong_Modern.inc`, `UScreenScore_Modern.inc`, `UScreenHighScores_Modern.inc` | Spielerauswahl, Songauswahl, Siegerehrung, Bestenliste |
+| `src/screens/UStatPaint.pas` | Kacheln und Zeilen der Statistiken |
+| `src/media/UVideo.pas` (`SearchBars`, `FitVideo`) | Balkensuche und Videoformat |
 | `TMenu.Steer` in `src/menu/UMenu.pas` | Pfeiltasten nach Lage |
 | `game/themes/Rampenlicht.ini`, `game/resources/ui`, `game/fonts/Barlow` | Layout, Symbole, Schrift |
 
-Tonerkennung, Zeitsteuerung, Punkte und das Speichern der Ergebnisse sind nicht verändert; die Datenbank hat eine zusätzliche Leseabfrage für die Bestenliste. Die Bühne liest nur das Spektrum der laufenden Musik mit. Fällt die Bildrate unter etwa 42 Bilder je Sekunde, rechnet sie sich gröber.
+Tonerkennung, Zeitsteuerung, Punkte und das Speichern der Ergebnisse sind nicht verändert; an der Datenbank sind nur Leseabfragen erweitert (Bestenliste, Statistik). Die Bühne liest nur das Spektrum der laufenden Musik mit. Fällt die Bildrate unter etwa 42 Bilder je Sekunde, rechnet sie sich gröber.
 
 Testfassung mit simuliertem Gesang, nicht zum Spielen: `ZUSATZ=-dVORFUEHRUNG tools/win64-cross/bauen.sh …`
 

@@ -87,6 +87,23 @@ void main()
     return;
   }
 
+  if (kind == 6)                                              // Hintergrund aus dem Video selbst
+  {
+    vec2 m = mix(uvr.xy, uvr.zw, u);
+    vec2 h = (uvr.zw - uvr.xy) * blurring * vec2(size.y / size.x, 1.0);
+    c = vec3(0.0);
+    for (int i = 0; i < 48; i++)
+    {
+      float w = (float(i) + 0.5) / 48.0, t = float(i) * 2.39996;
+      c += texture(tex, clamp(m + h * sqrt(w) * vec2(cos(t), sin(t)), uvr.xy, uvr.zw)).rgb;
+    }
+    c = vivid(c / 48.0, 1.15) * tint.rgb * 0.55;
+    c *= 1.0 - 0.45 * dot(u - 0.5, u - 0.5) * 2.0;
+    c += (hash(gl_FragCoord.xy + time) - 0.5) / 170.0;
+    out_color = vec4(c, a * cover);
+    return;
+  }
+
   vec2 s = gl_FragCoord.xy - view.xy;
   vec2 bend = vec2(sn.x, -sn.y) * slope * min(bevel * 1.5, 26.0);
   vec3 g;

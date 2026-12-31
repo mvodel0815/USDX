@@ -74,6 +74,9 @@ type
     public
       Player:       UTF8String;
       AverageScore: word;
+      Songs:        integer;  // verschiedene Lieder
+      Runs:         integer;  // alle Auftritte
+      Best:         integer;  // hoechste Punktzahl
   end;
 
   TStatResultMostSungSong = class(TStatResult)
@@ -1490,7 +1493,7 @@ begin
                'INNER JOIN [' + cUS_Songs + '] ON ([SongID] = [ID]) ORDER BY [Score]';
     end;
     stBestSingers: begin
-      Query := 'SELECT [Player], ROUND(AVG([Score])) FROM [' + cUS_Scores + '] ' +
+      Query := 'SELECT [Player], ROUND(AVG([Score])), COUNT(DISTINCT [SongID]), COUNT(*), MAX([Score]) FROM [' + cUS_Scores + '] ' +
                'GROUP BY [Player] ORDER BY AVG([Score])';
     end;
     stMostSungSong: begin
@@ -1545,6 +1548,9 @@ begin
         begin
           Player := TableData.Fields[0];
           AverageScore := TableData.FieldAsInteger(1);
+          Songs := TableData.FieldAsInteger(2);
+          Runs := TableData.FieldAsInteger(3);
+          Best := TableData.FieldAsInteger(4);
         end;
       end;
       stMostSungSong: begin

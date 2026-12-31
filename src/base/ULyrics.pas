@@ -80,6 +80,7 @@ type
       QueueLine:      TLyricLine;    // third line (will be displayed when lower line is finished)
 
       BallTex:        TTexture;      // texture of the ball for the lyric effect
+      BallSingTex:    TTexture;      // dasselbe Gesicht mit offenem Mund, nil bei eigenem Bild des Skins
 
       QueueFull:      boolean;       // set to true if the queue is full and a line will be replaced with the next AddLine
       LCounter:       integer;       // line counter
@@ -89,7 +90,7 @@ type
       procedure UpdateLineMetrics(LyricLine: TLyricLine) overload;
       procedure DrawLyricsWords(LyricLine: TLyricLine; X, Y: real; StartWord, EndWord: integer);
       procedure DrawLyricsLine(X, W, Y, H: real; Line: TLyricLine; Beat: real);
-      procedure DrawBall(XBall, YBall, Alpha: real);
+      procedure DrawBall(XBall, YBall, Alpha: real; Singing: boolean);
 
     public
       // positions, line specific settings
@@ -232,6 +233,7 @@ begin
   LowerLine.Free;
   QueueLine.Free;
   BallTex.Free;
+  BallSingTex.Free;
   inherited;
 end;
 
@@ -260,6 +262,8 @@ begin
   BallTex := Renderer.LoadTexture(Skin.GetTextureFileName('Ball'), TEXTURE_TYPE_TRANSPARENT, 0);
   BallTex.W := 20;
   BallTex.H := 20;
+  if Skin.GetTextureFileName('Ball').GetPath.Equals(Skin.GetTextureFileName('BallSing').GetPath) then
+    BallSingTex := Renderer.LoadTexture(Skin.GetTextureFileName('BallSing'), TEXTURE_TYPE_TRANSPARENT, 0);
 end;
 
 {**
@@ -357,7 +361,9 @@ end;
 {**
  * Draws the Ball over the LyricLine if needed.
  *}
-procedure TLyricEngine.DrawBall(XBall, YBall, Alpha: real);
+procedure TLyricEngine.DrawBall(XBall, YBall, Alpha: real; Singing: boolean);
+var
+  Face: TTexture;
 begin
   BallTex.X := XBall - 10;
   BallTex.Y := YBall;
@@ -365,10 +371,17 @@ begin
   if MaterialsActive then
   begin
     // rund statt gestreckt, mit Lichthof
-    BallTex.H := 22;
-    BallTex.W := 22 * VertexH / VertexW;
-    BallTex.X := XBall - BallTex.W / 2;
-    Stage.Glow(XBall, YBall + 11, 46, 62, 1, 0.55, 0.2, 0.6 * Alpha);
+    Face := BallTex;
+    if Singing and (BallSingTex <> nil) and not BallSingTex.IsEmpty then
+      Face := BallSingTex;
+    Face.H := 30;
+    Face.W := 30 * VertexH / VertexW;
+    Face.X := XBall - Face.W / 2;
+    Face.Y := YBall - 8;
+    Face.Alpha := Alpha;
+    Stage.Glow(XBall, YBall + 7, 50, 66, 1, 0.62, 0.2, 0.45 * Alpha);
+    Renderer.DrawTexture(Face);
+    Exit;
   end;
   Renderer.DrawTexture(BallTex);
 end;
@@ -714,7 +727,7 @@ begin
     if (LyricsEffect = lfxBall) then
     begin
       DrawBall(LyricX + CurWord.X + CurWord.Width * Progress,
-               LyricY - 15 - 15*sin(Progress * Pi), Alpha);
+               LyricY - 15 - 15*sin(Progress * Pi), Alpha, (Progress > 0.2) and (Progress < 0.8));
     end;
 
   end

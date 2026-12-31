@@ -107,6 +107,9 @@ const
   Mode_Borderless = 1;
   Mode_Fullscreen = 2;
 
+  // Einstellung "Videoformat": Automatik, ganzes Bild, Zwischenstufe
+  VIDEO_FIT: array[0..2] of TAspectCorrection = (acoCrop, acoLetterBox, acoHalfway);
+
 type
   FullscreenModes = integer;
 

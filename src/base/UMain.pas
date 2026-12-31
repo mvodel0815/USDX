@@ -133,6 +133,7 @@ begin
 
   ScreenName.LoadPlayersFromIni;
   ScreenSing := TScreenSingController.Create;
+  ScreenSing.BackgroundAspectCorrection := VIDEO_FIT[Ini.VideoFit];
   Display.CurrentScreen^.FadeTo(@ScreenSing);
 end;
 

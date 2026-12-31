@@ -182,6 +182,7 @@ uses
   URenderer         in 'base\URenderer.pas',
   UStage            in 'base\UStage.pas',
   UPaint            in 'base\UPaint.pas',
+  UStatPaint        in 'screens\UStatPaint.pas',
   UPhoto            in 'base\UPhoto.pas',
   URenderer_OpenGL  in 'base\URenderer_OpenGL.pas',
   UGraphic          in 'base\UGraphic.pas',

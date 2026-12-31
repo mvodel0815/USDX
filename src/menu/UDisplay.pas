@@ -686,7 +686,7 @@ end;
 { Ansichten, in denen die Cursortasten der Anordnung auf dem Bildschirm folgen }
 function Steered(Screen: TMenu): boolean;
 const
-  NAMES = ' TScreenMain TScreenOptions TScreenStatMain TScreenEdit TScreenPartyOptions ' +
+  NAMES = ' TScreenMain TScreenOptions TScreenStatMain TScreenStatDetail TScreenEdit TScreenPartyOptions ' +
           'TScreenPartyRounds TScreenPartyTournamentOptions TScreenJukeboxPlaylist ' +
           'TScreenOptionsGame TScreenOptionsGraphics TScreenOptionsSound TScreenOptionsLyrics ' +
           'TScreenOptionsThemes TScreenOptionsAdvanced TScreenOptionsJukebox TScreenOptionsInput ' +

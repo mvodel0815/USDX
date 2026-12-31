@@ -518,6 +518,7 @@ begin
 
           ScreenScore := TScreenScore.Create;
           ScreenSing  := TScreenSingController.Create;
+          ScreenSing.BackgroundAspectCorrection := VIDEO_FIT[Ini.VideoFit];
           //
 
           AudioPlayback.PlaySound(SoundLib.Start);

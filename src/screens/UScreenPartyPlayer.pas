@@ -227,6 +227,7 @@ begin
   PlayersPlay := Length(Party.Teams);
 
   ScreenSing := TScreenSingController.Create;
+  ScreenSing.BackgroundAspectCorrection := VIDEO_FIT[Ini.VideoFit];
   ScreenPartyNewRound := TScreenPartyNewRound.Create;
   ScreenPartyWin := TScreenPartyWin.Create;
   ScreenPartyScore := TScreenPartyScore.Create;

@@ -88,6 +88,22 @@ const
     '    out_color = vec4(c, a * cover);' + #10 +
     '    return;' + #10 +
     '  }' + #10 +
+    '  if (kind == 6)' + #10 +
+    '  {' + #10 +
+    '    vec2 m = mix(uvr.xy, uvr.zw, u);' + #10 +
+    '    vec2 h = (uvr.zw - uvr.xy) * blurring * vec2(size.y / size.x, 1.0);' + #10 +
+    '    c = vec3(0.0);' + #10 +
+    '    for (int i = 0; i < 48; i++)' + #10 +
+    '    {' + #10 +
+    '      float w = (float(i) + 0.5) / 48.0, t = float(i) * 2.39996;' + #10 +
+    '      c += texture(tex, clamp(m + h * sqrt(w) * vec2(cos(t), sin(t)), uvr.xy, uvr.zw)).rgb;' + #10 +
+    '    }' + #10 +
+    '    c = vivid(c / 48.0, 1.15) * tint.rgb * 0.55;' + #10 +
+    '    c *= 1.0 - 0.45 * dot(u - 0.5, u - 0.5) * 2.0;' + #10 +
+    '    c += (hash(gl_FragCoord.xy + time) - 0.5) / 170.0;' + #10 +
+    '    out_color = vec4(c, a * cover);' + #10 +
+    '    return;' + #10 +
+    '  }' + #10 +
     '  vec2 s = gl_FragCoord.xy - view.xy;' + #10 +
     '  vec2 bend = vec2(sn.x, -sn.y) * slope * min(bevel * 1.5, 26.0);' + #10 +
     '  vec3 g;' + #10 +
