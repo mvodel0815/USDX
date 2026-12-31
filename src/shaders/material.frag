@@ -118,9 +118,9 @@ void main()
     float tube = sqrt(max(0.0, 1.0 - y * y));
     if (kind == 2)
     {
-      vec3 full = vivid(tint.rgb, 1.35);                      // satte Farbe, nur ein Hauch Hintergrund
-      c = mix(g * 0.6, full * (0.52 + 0.50 * tube), 0.94);
-      c += full * pow(1.0 - tube, 2.0) * 0.55;
+      vec3 full = vivid(tint.rgb, 1.35);                      // offen: dunkler Koerper, leuchtender Rand
+      c = mix(g * 0.35, full * (0.15 + 0.13 * tube), 0.86);
+      c += full * 1.05 * smoothstep(3.4, 1.4, -d);
     }
     else
     {
@@ -129,9 +129,10 @@ void main()
       c = full * (0.70 + 0.85 * tube * tube) + full * w * 0.60 + vec3(0.55) * pow(tube, 10.0) * (0.35 + 0.65 * w) * (0.8 + 0.4 * beat);
       float head = exp(-max(0.0, size.x - q.x) / 16.0) * amount;
       c += head * (tint.rgb * 0.6 + 0.8);
+      c += 0.55 * smoothstep(2.4, 0.8, -d);                   // heller Rand
     }
-    c += 0.75 * smoothstep(0.17, 0.0, abs(y + 0.52)) * smoothstep(0.0, 7.0, size.x - abs(q.x) - r * 0.45) * gloss;
-    c += 0.18 * smoothstep(0.22, 0.0, abs(y - 0.72)) * gloss;
+    c += (kind == 2 ? 0.10 : 0.75) * smoothstep(0.17, 0.0, abs(y + 0.52)) * smoothstep(0.0, 7.0, size.x - abs(q.x) - r * 0.45) * gloss;
+    if (kind == 4) c += 0.18 * smoothstep(0.22, 0.0, abs(y - 0.72)) * gloss;
     if (glow > 0.0)                                           // goldene Note: laufender Glanz
     {
       float f = fract((q.x + q.y * 0.6) / 260.0 - time * 0.45);

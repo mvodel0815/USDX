@@ -69,6 +69,10 @@ procedure Picture(Tex: TTexture; X, Y, W, H: single; const C: TInk; Radius: sing
 procedure Face(Tex: TTexture; CX, CY, D: single; const C: TInk; Lit: single = 0; Alpha: single = 1);
 procedure Symbol(const Name: string; CX, CY, H: single; const C: TInk; Alpha: single = 1);
 
+{ Gesicht aus der Spielerliste, sonst der Anfangsbuchstabe. Place ab 0 gibt Gold, Silber
+  und Bronze samt Plakette mit dem Platz, -1 laesst beides weg. }
+procedure SingerFace(const Name: UTF8String; Place: integer; CX, CY, D, A: single);
+
 // Align: 0 links, 1 mittig, 2 rechts. Zu langer Text wird bis MaxW verkleinert.
 procedure Write(X, Y, Size: single; Align: integer; const S: UTF8String; const C: TInk; Alpha: single = 1; Bold: boolean = false; MaxW: single = 0);
 function WriteWidth(Size: single; const S: UTF8String; Bold: boolean = false): single;
@@ -85,6 +89,8 @@ uses
   UGraphic,
   UPath,
   USkins,
+  UStage,
+  UUnicodeUtils,
   UText;
 
 type
@@ -301,6 +307,37 @@ begin
   PrintText(S);
   SetFontColor(1, 1, 1, 1);
   Renderer.DepthTest := Depth;
+end;
+
+procedure SingerFace(const Name: UTF8String; Place: integer; CX, CY, D, A: single);
+var
+  Tex: TTexture;
+  C: TInk;
+  B: single;
+begin
+  case Place of
+    0: C := INK_GOLD;
+    1: C := INK_SILVER;
+    2: C := INK_BRONZE;
+  else
+    C := Blend(INK_GLASS, INK_SOFT, 0.45);
+  end;
+  Tex := ScreenName.FaceOf(Name);
+  if Place = 0 then
+    Shine(CX - Square(D) / 2, CY - D / 2, Square(D), D, C, (0.45 + 0.2 * Stage.Beat) * A, D * 0.28);
+  if (Tex <> nil) and not Tex.IsEmpty then
+    Face(Tex, CX, CY, D, C, 0.6, A)
+  else
+  begin
+    Glass(CX - Square(D * 1.13) / 2, CY - D * 1.13 / 2, Square(D * 1.13), D * 1.13, C, 0.35, -1, A);
+    Glass(CX - Square(D) / 2, CY - D / 2, Square(D), D, INK_GLASS, 0.1, -1, A);
+    Write(CX, CY - D * 0.31, D * 0.56, 1, UTF8Copy(Name, 1, 1), INK_WHITE, A, true);
+  end;
+  if Place < 0 then
+    Exit;
+  B := D * 0.36;
+  Glass(CX + Square(D) * 0.37, CY + D * 0.22, Square(B), B, C, 0.8, -1, A);
+  Write(CX + Square(D) * 0.37 + Square(B) / 2, CY + D * 0.22 + B * 0.09, B * 0.78, 1, IntToStr(Place + 1), Ink(0.05, 0.07, 0.09), A, true);
 end;
 
 end.

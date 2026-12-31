@@ -8,8 +8,10 @@ Das Programm zeichnet seine Oberfläche selbst: Glas mit Unschärfe und Lichtbre
 - **Lichtfarben:** Skin `Buehnenlicht`, `Nordlicht` oder `Abendrot`. In der Songauswahl, beim Singen und bei der Siegerehrung übernimmt die Bühne die Farben des Covers.
 - **Menüs:** Die Pfeiltasten folgen der Anordnung auf dem Bildschirm.
 - **Spielerauswahl:** Links und rechts wechselt den Spieler, F1 bis F12 setzt für ihn einen Spieler der Liste ein, Umschalt+F-Taste speichert ihn dort. Steht der Spieler schon auf einer anderen Karte, tauschen beide. Pfeil runter führt über Spielerzahl, Gesicht, Foto, Bild, Schwierigkeit und Farbe zur Spielerliste und zu „Weiter“.
-- **Spielerliste:** beliebig viele Spieler, die ersten zwölf liegen auf F1 bis F12. Das Plus oder Einfg nimmt einen neuen auf, E oder der Stift bearbeitet Name, Bild und Taste, Entf löscht nach Rückfrage. Ergebnisse in der Statistik bleiben davon unberührt. Gespeichert wird in der config.ini, ab Platz 13 im Abschnitt `[PlayerList]`.
+- **Spielerliste:** beliebig viele Spieler, die ersten zwölf liegen auf F1 bis F12. Das Plus am Anfang oder Einfg nimmt einen neuen auf, E oder der Stift bearbeitet Name, Bild und Taste, Entf löscht nach Rückfrage. Ergebnisse in der Statistik bleiben davon unberührt. Gespeichert wird in der config.ini, ab Platz 13 im Abschnitt `[PlayerList]`.
 - **Songauswahl:** beste fünf Sänger (jeder einmal), Durchschnitt, Anzahl der Sänger und Auftritte für die Schwierigkeit des ersten Spielers. Solo- und Duettergebnisse zählen gemeinsam. Abschalten: Optionen → Spiel → Punktzahl anzeigen.
+- **Singen:** offene Noten sind dunkel mit farbigem Rand, getroffene leuchten in der Spielerfarbe, danebengesungene sind grau. Goldene Noten bleiben gold.
+- **Bestenliste nach dem Song:** Siegertreppe mit Gesichtern und Medaillen, weitere Plätze als Liste (Pfeil hoch/runter: 5 bis 20 Einträge, links/rechts: Schwierigkeit). „NEU“ markiert die gerade gesungenen Ergebnisse.
 - **Fotos:** per Webcam, Dateiauswahl oder durch Ziehen einer Bilddatei auf das Fenster. Sie liegen quadratisch zugeschnitten im Ordner `avatars`. Es gilt die Kamera aus Optionen → Webcam, sonst die erste gefundene.
 - **Effekte abschalten:** Optionen → Erweitert → Singeffekte.
 
@@ -28,7 +30,7 @@ Eine INI-Datei in `themes/Rampenlicht` genügt. Unter `[Textures]` ersetzt jeder
 | `src/base/UPaint.pas` | Zeichenbefehle für neue Ansichten |
 | `src/base/UPhoto.pas` | Spielerfotos |
 | `src/base/UDraw_Modern.inc` | Notenbahnen und Noten |
-| `src/screens/UScreenName_Modern.inc`, `UScreenSong_Modern.inc`, `UScreenScore_Modern.inc` | Spielerauswahl, Bestenliste, Siegerehrung |
+| `src/screens/UScreenName_Modern.inc`, `UScreenSong_Modern.inc`, `UScreenScore_Modern.inc`, `UScreenHighScores_Modern.inc` | Spielerauswahl, Songauswahl, Siegerehrung, Bestenliste |
 | `TMenu.Steer` in `src/menu/UMenu.pas` | Pfeiltasten nach Lage |
 | `game/themes/Rampenlicht.ini`, `game/resources/ui`, `game/fonts/Barlow` | Layout, Symbole, Schrift |
 

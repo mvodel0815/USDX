@@ -88,6 +88,18 @@ begin
   end;
 end;
 
+{ Note in einer anderen als der Spielerfarbe, die in der Textur steckt }
+procedure DrawInked(T: TTexture; const C: TInk);
+var
+  R, G, B: single;
+begin
+  R := T.BaseR; G := T.BaseG; B := T.BaseB;
+  T.BaseR := C.R; T.BaseG := C.G; T.BaseB := C.B;
+  T.ColR := 1; T.ColG := 1; T.ColB := 1;
+  Renderer.DrawTexture(T);
+  T.BaseR := R; T.BaseG := G; T.BaseB := B;
+end;
+
 { Noten der Zeile, noch nicht gesungen }
 procedure ModernNotes(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
 var
@@ -144,14 +156,13 @@ begin
         if Gold then
         begin
           T.Mat.Glow := 1;
-          // die Grundfarbe steckt in der Textur und wird fuer Gold ersetzt
-          T.ColR := INK_GOLD.R / Max(0.02, T.BaseR);
-          T.ColG := INK_GOLD.G / Max(0.02, T.BaseG);
-          T.ColB := INK_GOLD.B / Max(0.02, T.BaseB);
           if Ini.EffectSing = 1 then
             GoldenRec.SaveGoldenStarsRec(X1, Y, X2, Y + H);
         end;
-        Renderer.DrawTexture(T);
+        if Gold then
+          DrawInked(T, INK_GOLD)
+        else
+          Renderer.DrawTexture(T);
       end;
     PaintEnd;
   end;
@@ -222,7 +233,7 @@ begin
       Active := (Start + Duration - 1 = LyricsState.CurrentBeatD);
       Gold := (NoteType = ntGolden) or (NoteType = ntRapGolden);
       if Hit then
-        HalfH := NotesH[PlayerIndex]
+        HalfH := NotesH[PlayerIndex] * 1.12 // getroffen: etwas groesser als die offene Note
       else
         HalfH := NotesH[PlayerIndex] * 0.55;
       H := 2 * HalfH;
@@ -241,6 +252,8 @@ begin
       Ink_ := C;
       if Gold and Hit then
         Ink_ := INK_GOLD;
+      if not Hit then
+        Ink_ := Ink(0.40, 0.43, 0.48); // daneben: grau, nie in der Spielerfarbe
       if Hit then
       begin
         Inc(Got, Duration);
@@ -253,15 +266,12 @@ begin
       T.Y := Y;
       T.W := X2 - X1;
       T.H := H;
-      T.ColR := Ink_.R / Max(0.02, T.BaseR);
-      T.ColG := Ink_.G / Max(0.02, T.BaseG);
-      T.ColB := Ink_.B / Max(0.02, T.BaseB);
       T.Alpha := 1;
       if not Hit then
-        T.Alpha := 0.6;
+        T.Alpha := 0.8;
       T.Mat.Glow := Ord(Gold and Hit);
       T.Lit := Ord(Active and Hit);
-      Renderer.DrawTexture(T);
+      DrawInked(T, Ink_);
 
       if Active and Hit then
       begin

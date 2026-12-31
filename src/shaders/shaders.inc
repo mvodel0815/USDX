@@ -119,8 +119,8 @@ const
     '    if (kind == 2)' + #10 +
     '    {' + #10 +
     '      vec3 full = vivid(tint.rgb, 1.35);' + #10 +
-    '      c = mix(g * 0.6, full * (0.52 + 0.50 * tube), 0.94);' + #10 +
-    '      c += full * pow(1.0 - tube, 2.0) * 0.55;' + #10 +
+    '      c = mix(g * 0.35, full * (0.15 + 0.13 * tube), 0.86);' + #10 +
+    '      c += full * 1.05 * smoothstep(3.4, 1.4, -d);' + #10 +
     '    }' + #10 +
     '    else' + #10 +
     '    {' + #10 +
@@ -129,9 +129,10 @@ const
     '      c = full * (0.70 + 0.85 * tube * tube) + full * w * 0.60 + vec3(0.55) * pow(tube, 10.0) * (0.35 + 0.65 * w) * (0.8 + 0.4 * beat);' + #10 +
     '      float head = exp(-max(0.0, size.x - q.x) / 16.0) * amount;' + #10 +
     '      c += head * (tint.rgb * 0.6 + 0.8);' + #10 +
+    '      c += 0.55 * smoothstep(2.4, 0.8, -d);' + #10 +
     '    }' + #10 +
-    '    c += 0.75 * smoothstep(0.17, 0.0, abs(y + 0.52)) * smoothstep(0.0, 7.0, size.x - abs(q.x) - r * 0.45) * gloss;' + #10 +
-    '    c += 0.18 * smoothstep(0.22, 0.0, abs(y - 0.72)) * gloss;' + #10 +
+    '    c += (kind == 2 ? 0.10 : 0.75) * smoothstep(0.17, 0.0, abs(y + 0.52)) * smoothstep(0.0, 7.0, size.x - abs(q.x) - r * 0.45) * gloss;' + #10 +
+    '    if (kind == 4) c += 0.18 * smoothstep(0.22, 0.0, abs(y - 0.72)) * gloss;' + #10 +
     '    if (glow > 0.0)' + #10 +
     '    {' + #10 +
     '      float f = fract((q.x + q.y * 0.6) / 260.0 - time * 0.45);' + #10 +

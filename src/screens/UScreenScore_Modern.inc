@@ -38,6 +38,7 @@ const
   WIDTHS: array[1..6] of integer = (190, 176, 160, 140, 118, 104);
   BASE   = 468;
   HIGH_  = 226;
+  SOCKEL = 54;   // Platz fuer die Punktzahl, das Gesicht steht immer darueber
 var
   Order: array[0..UIni.IMaxPlayerCount-1] of integer;
   I, J, K, N, P, Winners, Best, Shown, W: integer;
@@ -60,9 +61,9 @@ begin
   {$IFDEF VORFUEHRUNG}
   for I := 0 to N - 1 do
   begin
-    Player[I].Score := 7010 - I * 1130 + (I mod 2) * 210;
-    Player[I].ScoreLine := 830 - I * 90;
-    Player[I].ScoreGolden := 910 - I * 170;
+    Player[I].Score := Max(0, 7010 - I * 7010);
+    Player[I].ScoreLine := Max(0, 830 - I * 830);
+    Player[I].ScoreGolden := Max(0, 910 - I * 910);
   end;
   {$ENDIF}
   Best := 0;
@@ -99,6 +100,9 @@ begin
   // Saallicht geht herunter, bevor der Gewinner feststeht
   A := 0.34 * Ease((T - T_WINNER + 1.0) / 0.8) * (1 - 0.45 * Win);
   Renderer.DrawQuad(0, 0, 0, RenderW, RenderH, 0, 0.01, 0.02, 0.18 + A);
+  // Konfetti und Feuerwerk hinter Gesichter, Namen und Punkte
+  Stage.DrawSparks(true);
+  PaintBegin;
   Renderer.CaptureBackdrop;
 
   W := WIDTHS[EnsureRange(N, 1, 6)];
@@ -137,10 +141,10 @@ begin
     Shown := Round(S1 + S2 + S3);
     if Rise >= 1 then
       Shown := Player[P].ScoreTotalInt;
-    H1 := S1 / 10000 * HIGH_;
-    H2 := S2 / 10000 * HIGH_;
-    H3 := S3 / 10000 * HIGH_;
-    H := Max(20, H1 + H2 + H3);
+    H1 := S1 / 10000 * (HIGH_ - SOCKEL);
+    H2 := S2 / 10000 * (HIGH_ - SOCKEL);
+    H3 := S3 / 10000 * (HIGH_ - SOCKEL);
+    H := SOCKEL + H1 + H2 + H3;
     Y := BASE - H;
 
     if L > 0 then // Lichtkegel von oben

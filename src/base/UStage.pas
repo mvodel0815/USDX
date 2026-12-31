@@ -63,6 +63,7 @@ type
       BassLong:   single;
       Peak:       single;
       Sparks:     array of TSpark;
+      SparksDone: boolean;
       SparkCount: integer;
       SparkTick:  cardinal;
       Soft:       TTexture;       // weicher Lichtpunkt
@@ -96,7 +97,9 @@ type
       procedure ConfettiRain;
       procedure Firework(X, Y: single);
       procedure Glow(X, Y, W, H, R, G, B, A: single);
-      procedure DrawSparks;
+      { Teilchen zeichnen. Eine Ansicht kann das mit Behind = true selbst tun, bevor sie
+        Texte zeichnet; am Ende des Bildes entfaellt es dann. }
+      procedure DrawSparks(Behind: boolean = false);
       procedure Clear;
       // Konfetti und Feuerwerk, solange ein Siegerbild steht
       procedure Celebrate(Delta: single);
@@ -468,7 +471,7 @@ begin
   SparkCount := 0;
 end;
 
-procedure TStage.DrawSparks;
+procedure TStage.DrawSparks(Behind: boolean);
 var
   I, N: integer;
   Now: cardinal;
@@ -477,6 +480,12 @@ var
   NumRings, NumPapers, M: integer;
   P: TParticleInfo;
 begin
+  if SparksDone and not Behind then
+  begin
+    SparksDone := false;
+    Exit;
+  end;
+  SparksDone := Behind;
   if (SparkCount = 0) or not Renderer.SupportsMaterials then
   begin
     SparkCount := 0;

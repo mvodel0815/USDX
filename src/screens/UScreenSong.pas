@@ -318,7 +318,6 @@ type
       StaticPanel: integer;  // grosse Flaeche unter den Covern, -1 = keine
       procedure LoadStats;
       procedure DrawAverage(X, Y, W, H, A: single);
-      procedure DrawSinger(Place: integer; CX, CY, D, A: single);
       procedure DrawStatsWide(X, Y, W, H: single; Places: integer);
       procedure DrawStatsTall(X, Y, W, H: single);
       procedure DrawStats;

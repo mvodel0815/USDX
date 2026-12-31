@@ -1,12 +1,6 @@
 { Songauswahl: Bestenliste und Durchschnitt unter dem gewaehlten Song.
   Gelesen wird die Statistik, veraendert wird nichts. }
 
-const
-  MEDALS: array[0..2] of TInk = (
-    (R: 1.00; G: 0.74; B: 0.22),
-    (R: 0.78; G: 0.85; B: 0.92),
-    (R: 0.88; G: 0.52; B: 0.28));
-
 { Statistik des gewaehlten Songs holen, die Texte des Themes bleiben aus }
 procedure TScreenSong.LoadStats;
 var
@@ -76,33 +70,6 @@ begin
     Glass(X + 14, BarY, Max(7, Bar * Min(1, Stats.Average / 10000) * T), 7, INK_ACCENT, 1, -1, A);
 end;
 
-{ Gesicht des Saengers, sonst der Anfangsbuchstabe }
-procedure TScreenSong.DrawSinger(Place: integer; CX, CY, D, A: single);
-var
-  Tex: TTexture;
-  C: TInk;
-  B: single;
-begin
-  C := Blend(INK_GLASS, INK_SOFT, 0.45);
-  if Place <= High(MEDALS) then
-    C := MEDALS[Place];
-  Tex := ScreenName.FaceOf(Stats.Top[Place].Name);
-  if Place = 0 then
-    Shine(CX - Square(D) / 2, CY - D / 2, Square(D), D, C, (0.45 + 0.2 * Stage.Beat) * A, D * 0.28);
-  if (Tex <> nil) and not Tex.IsEmpty then
-    Face(Tex, CX, CY, D, C, 0.6, A)
-  else
-  begin
-    Glass(CX - Square(D * 1.13) / 2, CY - D * 1.13 / 2, Square(D * 1.13), D * 1.13, C, 0.35, -1, A);
-    Glass(CX - Square(D) / 2, CY - D / 2, Square(D), D, INK_GLASS, 0.1, -1, A);
-    Write(CX, CY - D * 0.31, D * 0.56, 1, UTF8Copy(Stats.Top[Place].Name, 1, 1), INK_WHITE, A, true);
-  end;
-  // Platz
-  B := D * 0.36;
-  Glass(CX + D * 0.28, CY + D * 0.22, Square(B), B, C, 0.8, -1, A);
-  Write(CX + D * 0.28 + Square(B) / 2, CY + D * 0.22 + B * 0.09, B * 0.78, 1, IntToStr(Place + 1), Ink(0.05, 0.07, 0.09), A, true);
-end;
-
 { Durchschnitt und die besten Saenger nebeneinander }
 procedure TScreenSong.DrawStatsWide(X, Y, W, H: single; Places: integer);
 var
@@ -124,7 +91,7 @@ begin
     Pop := Overshoot((SDL_GetTicks - StatsTick) / 420 - I * 0.16);
     if Pop <= 0.02 then
       Continue;
-    DrawSinger(I, CX, Y + H * 0.33, H * 0.54 * Pop, A);
+    SingerFace(Stats.Top[I].Name, I, CX, Y + H * 0.33, H * 0.54 * Pop, A);
     Write(CX, Y + H * 0.665, 18, 1, Stats.Top[I].Name, INK_WHITE, A, false, Step - 8);
     if I = 0 then
       Write(CX, Y + H * 0.80, 25, 1, IntToStr(Stats.Top[I].Score), INK_GOLD, A, true, Step - 8)
@@ -151,7 +118,7 @@ begin
   for I := 0 to High(Stats.Top) do
   begin
     RY := Y + 101 + I * RH;
-    DrawSinger(I, X + 26, RY + RH / 2, RH * 0.84, A);
+    SingerFace(Stats.Top[I].Name, I, X + 26, RY + RH / 2, RH * 0.84, A);
     Write(X + 48, RY + RH / 2 - 10, 18, 0, Stats.Top[I].Name, INK_WHITE, A, false, W - 118);
     if I = 0 then
       Write(X + W - 14, RY + RH / 2 - 11, 20, 2, IntToStr(Stats.Top[I].Score), INK_GOLD, A, true)

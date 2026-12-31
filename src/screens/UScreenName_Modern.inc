@@ -12,8 +12,8 @@ const
   ACTIONS   = 6;
   GRID_W    = 9;
   GRID_H    = 4;
-  SLOTS     = 13;  // sichtbare Plaetze der Spielerliste
-  SLOT_W    = 760 / SLOTS;
+  SLOTS     = 12;  // sichtbare Spieler der Liste, davor steht fest das Plus
+  SLOT_W    = 760 / (SLOTS + 1);
   // Felder beim Bearbeiten eines Spielers
   ED_NAME   = 0;
   ED_FACE   = 1;
@@ -77,13 +77,13 @@ begin
     // die Auswahl bleibt beim Wechsel der Zeile ungefaehr an derselben Stelle
     case NewRow of
       1: if Row = 2 then
-           Col := EnsureRange((Col - FavFirst) * ACTIONS div SLOTS, 0, ACTIONS - 1)
+           Col := EnsureRange(Ord(Col < BookCount) * (Col - FavFirst) * ACTIONS div SLOTS, 0, ACTIONS - 1)
          else
            Col := EnsureRange(PlayerIndex, 0, ACTIONS - 1);
       2: if Row = 1 then
-           Col := EnsureRange(FavFirst + Col * 2 + 1, 0, BookCount)
+           Col := EnsureRange(FavFirst + Col * 2, 0, BookCount - 1)
          else
-           Col := EnsureRange(FavFirst + SLOTS div 2, 0, BookCount);
+           Col := EnsureRange(FavFirst + SLOTS div 2 - 1, 0, BookCount - 1);
     end;
     Row := NewRow;
     FreshName := true;
@@ -741,7 +741,7 @@ begin
       FavFirst := FavFirst + 1
     else if MouseButton = SDL_BUTTON_WHEELUP then
       FavFirst := FavFirst - 1;
-    FavFirst := EnsureRange(FavFirst, 0, Max(0, BookCount + 1 - SLOTS));
+    FavFirst := EnsureRange(FavFirst, 0, Max(0, BookCount - SLOTS));
   end;
   FavHover := -1;
   if BtnDown and (MouseButton = SDL_BUTTON_RIGHT) and RightMbESC then
@@ -911,7 +911,8 @@ begin
   end;
 end;
 
-{ Spielerliste: F1 bis F12, weitere Spieler und am Ende das Plus fuer neue }
+{ Spielerliste: vorn fest das Plus fuer neue, dann F1 bis F12 und weitere Spieler.
+  Col = BookCount meint das Plus, von dort geht es rechts zum ersten Spieler. }
 procedure TScreenName.DrawFavorites(Age: single);
 var
   I, J, Avatar, Owner, Count, N: integer;
@@ -925,14 +926,14 @@ begin
   SetLength(FavLit, Count);
   for I := N to Count - 1 do
     FavLit[I] := 0;
-  if (Row = 2) and (Mode = nmCards) then
+  if (Row = 2) and (Mode = nmCards) and (Col < BookCount) then
   begin
     if Col < FavFirst then
       FavFirst := Col
     else if Col >= FavFirst + SLOTS then
       FavFirst := Col - SLOTS + 1;
   end;
-  FavFirst := EnsureRange(FavFirst, 0, Max(0, Count - SLOTS));
+  FavFirst := EnsureRange(FavFirst, 0, Max(0, BookCount - SLOTS));
   FavShift := FavShift + (FavFirst - FavShift) * Min(1, TimeSkip * 12);
 
   A := Ease(Age * 2 - 0.9);
@@ -945,9 +946,17 @@ begin
       FavLit[I] := FavLit[I] + (0.45 - FavLit[I]) * Min(1, TimeSkip * 14)
     else
       FavLit[I] := FavLit[I] * (1 - Min(1, TimeSkip * 9));
-    X := 20 + (I - FavShift + 0.5) * SLOT_W;
-    // am Rand ausblenden statt abschneiden
-    Edge := EnsureRange(Min(X - 20, 780 - X) / SLOT_W + 0.52, 0, 1);
+    if I = Count - 1 then
+    begin
+      X := 20 + 0.5 * SLOT_W;
+      Edge := 1;
+    end
+    else
+    begin
+      X := 20 + (I - FavShift + 1.5) * SLOT_W;
+      // am Rand ausblenden statt abschneiden
+      Edge := EnsureRange(Min(X - 20 - SLOT_W, 780 - X) / SLOT_W + 0.52, 0, 1);
+    end;
     if Edge < 0.05 then
       Continue;
     A := Ease(Age * 2 - 0.9) * Edge;
@@ -1004,8 +1013,8 @@ begin
   end;
   // Hinweis auf weitere Spieler links und rechts
   if FavFirst > 0 then
-    Symbol('Select_ArrowLeft', 11, 463, 20, INK_SAND);
-  if FavFirst < Count - SLOTS then
+    Symbol('Select_ArrowLeft', 20 + SLOT_W + 1, 463, 18, INK_SAND);
+  if FavFirst < BookCount - SLOTS then
     Symbol('Select_ArrowRight', 789, 463, 20, INK_SAND);
 end;
 
