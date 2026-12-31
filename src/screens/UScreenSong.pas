@@ -315,8 +315,20 @@ type
       StatsShown:  boolean;
       StatsSong:   integer;
       StatsTick:   cardinal;
+      LevelStats:  array[0..2] of TSongStats; // Ergebnisse je Schwierigkeit
+      LevelHits:   array of record            // anklickbare Flaechen
+        X_, Y_, W, H: single;
+        Level:        integer;
+      end;
+      MouseX, MouseY: integer;
       StaticPanel: integer;  // grosse Flaeche unter den Covern, -1 = keine
       procedure LoadStats;
+      function LevelSwitchable: boolean;
+      procedure SetLevel(Level: integer);
+      function LevelAt(X, Y: integer): integer;
+      function LevelButton(X, Y, W, H: single; Level: integer; const Caption, Info: UTF8String; Key: boolean; A: single): boolean;
+      procedure DrawLevel(X, Y: single);
+      procedure DrawOtherLevels(X, Y, W: single; A: single);
       procedure DrawAverage(X, Y, W, H, A: single);
       procedure DrawStatsWide(X, Y, W, H: single; Places: integer);
       procedure DrawStatsTall(X, Y, W, H: single);
@@ -1137,6 +1149,12 @@ begin
           Exit;
         end;
 
+      SDLK_L: // Schwierigkeit weiterschalten
+        begin
+          if LevelSwitchable then
+            SetLevel((Player[0].Level + 1) mod Length(LevelStats));
+        end;
+
       SDLK_P: //Show Playlist Menu
         begin
           if (Songs.SongList.Count > 0) and (FreeListMode) then
@@ -1689,6 +1707,13 @@ begin
   end
   else // no extension visible
   begin
+    MouseX := X;
+    MouseY := Y;
+    if BtnDown and (MouseButton = SDL_BUTTON_LEFT) and (LevelAt(X, Y) >= 0) then
+    begin
+      SetLevel(LevelAt(X, Y));
+      Exit(true);
+    end;
 
     case TSongMenuMode(Ini.SongMenu) of
       smChessboard: Result := ParseMouseChessboard(MouseButton, BtnDown, X, Y);

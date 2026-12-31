@@ -47,6 +47,7 @@ procedure SingDrawOscilloscopes;
 procedure SingDrawOscilloscope(Position: TThemePosition; NrSound: integer);
 procedure SingDrawNoteLines(Left, Top, Right: real; LineSpacing: integer = 15; LineThickness: single = 1);
 procedure SingDrawNoteLinesForPlayer(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
+function LyricsFade(CP: integer): real;
 procedure SingDrawLyricHelper(CP: integer; Left, LyricsMid: real);
 procedure SingDrawLine(Left, Top, Right: real; PlayerIndex: integer; LineSpacing: integer = 15);
 procedure SingDrawPlayerLine(Left, Top, W: real; PlayerIndex: integer; LineSpacing: integer = 15);
@@ -986,6 +987,65 @@ end;
  * Left: position the bar starts at
  * LyricsMid: the middle of the lyrics relative to the position Left 
  *)
+{ Deckkraft der Textflaeche: Sie erscheint LYRICS_LEAD Sekunden vor dem naechsten
+  Einsatz und verschwindet in langen Pausen. Rein aus der Songzeit berechnet. }
+function LyricsFade(CP: integer): real;
+const
+  LYRICS_LEAD = 10;   // so lange vor dem Einsatz sichtbar
+  LYRICS_HOLD = 2;    // so lange nach dem letzten Ton noch sichtbar
+  LYRICS_RAMP = 0.7;  // Dauer des Ein- und Ausblendens
+  LYRICS_GAP  = 16;   // kuerzere Pausen bleiben ohne Unterbrechung sichtbar
+var
+  I: integer;
+  Now, First, Last, NextStart, LastEnd: real;
+begin
+  Result := 1;
+  if (CP > High(CurrentSong.Tracks)) or (CurrentSong.BPM <= 0) then
+    Exit;
+  Now := LyricsState.GetCurrentTime();
+  NextStart := 1e9;
+  LastEnd := -1e9;
+  for I := 0 to High(CurrentSong.Tracks[CP].Lines) do
+    with CurrentSong.Tracks[CP].Lines[I] do
+      if Length(Notes) > 0 then
+      begin
+        First := GetTimeFromBeat(Notes[0].StartBeat);
+        Last := GetTimeFromBeat(Notes[High(Notes)].StartBeat + Notes[High(Notes)].Duration);
+        if First > Now then
+          NextStart := Min(NextStart, First)
+        else if Last > Now then
+          Exit
+        else
+          LastEnd := Max(LastEnd, Last);
+      end;
+  if NextStart - LastEnd <= LYRICS_GAP then
+    Exit;
+  Result := Max(EnsureRange((LYRICS_LEAD - (NextStart - Now)) / LYRICS_RAMP, 0, 1),
+    EnsureRange(1 - (Now - LastEnd - LYRICS_HOLD) / LYRICS_RAMP, 0, 1));
+end;
+
+{ Vorlauf der neuen Oberflaeche: In den letzten Sekunden vor dem Einsatz laeuft
+  ein Lichtschweif vom linken Rand bis zum Textanfang. Dort uebernimmt ihn
+  TLyricEngine und zieht ihn Silbe fuer Silbe durch die Zeile. }
+procedure DrawLyricLead(Engine: TLyricEngine; Line: PLine);
+const
+  LEAD = 5;
+var
+  Rest, Start, T, TextX, FromX: real;
+begin
+  if (Engine.GetUpperLine() = nil) or (Length(Engine.GetUpperLine().Words) = 0) then
+    Exit;
+  Rest := GetTimeFromBeat(Line.Notes[0].StartBeat) - LyricsState.GetCurrentTime();
+  Start := Min(LEAD, GetTimeFromBeat(Line.Notes[0].StartBeat) - GetTimeFromBeat(Line.StartBeat));
+  if (Rest <= 0) or (Rest > Start) or (Start <= 0) then
+    Exit;
+  T := 1 - Rest / Start;
+  TextX := Engine.UpperLineX + (Engine.UpperLineW - Engine.GetUpperLine().Width) / 2;
+  FromX := Engine.UpperLineX - 6;
+  Engine.DrawSweep(FromX + (TextX - FromX) * T, Engine.UpperLineY + Engine.UpperLineH / 2,
+    0.75 * Engine.Fade * Min(1, T * Start / 0.3));
+end;
+
 procedure SingDrawLyricHelper(CP: integer; Left, LyricsMid: real);
 var
   Bounds: TRecR;           // bounds of the lyric help bar
@@ -1036,6 +1096,12 @@ begin
     if (FirstNoteDelta > 8) and  // if the wait-time is large enough
        (BarMoveDelta > 0) then   // and the first note of the line is not reached
     begin
+      if UseMaterials then
+      begin
+        DrawLyricLead(LyricEngine, CurLine);
+        Exit;
+      end;
+
       // let the bar blink to the beat
       BarAlpha := 0.75 + cos(BarMoveDelta/2) * 0.25;
 
@@ -1069,14 +1135,6 @@ begin
       // determine lyric help bar position and size
       Bounds.Left := MoveStartX + BarProgress * MoveDist;
       Bounds.Right := Bounds.Left + BarWidth;
-      if UseMaterials then
-      begin
-        // gleicher Weg zur gleichen Zeit, aber innerhalb der Glasflaeche
-        Bounds.Right := Left + Max(0, MoveDist) + BarWidth - 4;
-        Bounds.Left := Theme.Sing.StaticLyricsBar.X + 8;
-        Bounds.Left := Bounds.Left + BarProgress * Max(0, Bounds.Right - 42 - Bounds.Left);
-        Bounds.Right := Bounds.Left + 42;
-      end;
       if (CurrentSong.isDuet) and (PlayersPlay <> 1) then
       begin
         if (CP = 0) then

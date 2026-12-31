@@ -69,6 +69,7 @@ type
       Soft:       TTexture;       // weicher Lichtpunkt
       RingTex:    TTexture;       // Lichtring
       PaperTex:   TTexture;
+      CometTex:   TTexture;
       CoverTex:   TTexture;
       CoverName:  UTF8String;
       Mood:       TMoodColors;
@@ -97,6 +98,10 @@ type
       procedure ConfettiRain;
       procedure Firework(X, Y: single);
       procedure Glow(X, Y, W, H, R, G, B, A: single);
+      { feiner goldener Rahmen mit Funkeln wie bei den goldenen Noten, Radius < 0 = rund }
+      procedure GoldFrame(X, Y, W, H, Radius, A: single);
+      { Lichtschweif: Kopf bei X, der Schweif laeuft nach links aus }
+      procedure Comet(X, Y, Len, H, R, G, B, A: single);
       { Teilchen zeichnen. Eine Ansicht kann das mit Behind = true selbst tun, bevor sie
         Texte zeichnet; am Ende des Bildes entfaellt es dann. }
       procedure DrawSparks(Behind: boolean = false);
@@ -160,6 +165,7 @@ begin
   Soft.Free;
   RingTex.Free;
   PaperTex.Free;
+  CometTex.Free;
   CoverTex.Free;
   inherited;
 end;
@@ -211,6 +217,16 @@ begin
   for I := 0 to N * N * 4 - 1 do
     Data[I] := 255;
   PaperTex := Renderer.CreateTexture(PChar(@Data[0]), PATH_NONE, 8, 8, TEXTURE_TYPE_TRANSPARENT, false);
+  // Schweif: nach links schmaler und schwaecher, vorn rund
+  for Y := 0 to N - 1 do
+    for X := 0 to N - 1 do
+    begin
+      A := (X + 0.5) / N;
+      D := (Y + 0.5) / N * 2 - 1;
+      B := Power(A, 1.7) * Exp(-Sqr(D / (0.14 + 0.36 * A))) * Min(1, (1 - A) * 5) * EnsureRange((1 - Abs(D)) * 4, 0, 1);
+      Data[(Y * N + X) * 4 + 3] := Round(255 * EnsureRange(B, 0, 1));
+    end;
+  CometTex := Renderer.CreateTexture(PChar(@Data[0]), PATH_NONE, N, N, TEXTURE_TYPE_TRANSPARENT, true);
 end;
 
 procedure TStage.Confetti(X, Y, Aim: single; Count: integer);
@@ -456,6 +472,144 @@ begin
   Renderer.DrawTexture(Soft);
   Renderer.SetAdditive(false);
   Renderer.DepthTest := true;
+end;
+
+procedure TStage.GoldFrame(X, Y, W, H, Radius, A: single);
+const
+  DOT  = 2.2;  // Abstand der Lichtpunkte, die zusammen die Linie ergeben
+  STAR = 15;   // mittlerer Abstand der funkelnden Sterne
+var
+  List: TParticleList;
+  Q, PW, L, S, T, SX, SY, Size, Run: single;
+  I, Dots, Stars: integer;
+
+  { Punkt auf dem Umriss, S laeuft im Uhrzeigersinn ab links oben }
+  procedure Point(S: single);
+  var
+    Corner: single;
+    Side: integer;
+    Len, Ang: single;
+  begin
+    Corner := Radius * Pi / 2;
+    Side := 0;
+    repeat
+      if Odd(Side) then
+        Len := H - 2 * Radius
+      else
+        Len := PW - 2 * Radius;
+      if S <= Len then
+      begin
+        case Side of
+          0: begin SX := Radius + S; SY := 0; end;
+          1: begin SX := PW; SY := Radius + S; end;
+          2: begin SX := PW - Radius - S; SY := H; end;
+        else
+          SX := 0;
+          SY := H - Radius - S;
+        end;
+        Exit;
+      end;
+      S := S - Len;
+      if (S <= Corner) or (Side = 3) then
+      begin
+        Ang := (Side - 1) * Pi / 2 + Min(S, Corner) / Max(0.01, Radius);
+        if Side in [0, 1] then SX := PW - Radius else SX := Radius;
+        if Side in [1, 2] then SY := H - Radius else SY := Radius;
+        SX := SX + Cos(Ang) * Radius;
+        SY := SY + Sin(Ang) * Radius;
+        Exit;
+      end;
+      S := S - Corner;
+      Inc(Side);
+    until false;
+  end;
+
+  procedure Put(Index: integer; Size, G, B, Alpha: single);
+  begin
+    List[Index].W := Size * Q;
+    List[Index].H := Size;
+    List[Index].X := X + SX * Q - List[Index].W / 2;
+    List[Index].Y := Y + SY - Size / 2;
+    List[Index].TexX1 := 0;
+    List[Index].TexY1 := 0;
+    List[Index].TexX2 := 1;
+    List[Index].TexY2 := 1;
+    List[Index].ColR := 1;
+    List[Index].ColG := G;
+    List[Index].ColB := B;
+    List[Index].Alpha := Alpha * A;
+  end;
+
+begin
+  if (A <= 0.01) or not Renderer.SupportsMaterials then
+    Exit;
+  if Soft = nil then
+    MakeTextures;
+  Q := VertexH / VertexW;
+  PW := W / Q;
+  if Radius < 0 then
+    Radius := Min(PW, H) / 2;
+  Radius := Min(Radius, Min(PW, H) / 2);
+  L := 2 * (PW + H) - 8 * Radius + 2 * Pi * Radius;
+  T := SDL_GetTicks / 1000;
+  Dots := Max(8, Round(L / DOT));
+  Stars := Max(6, Round(L / STAR));
+  SetLength(List, Dots + Stars);
+  Run := Frac(T / 3.2);
+  for I := 0 to Dots - 1 do
+  begin
+    Point(I / Dots * L);
+    // zwei Glanzlichter wandern gegenueberliegend um den Rahmen
+    S := Frac((I / Dots - Run) * 2 + 4);
+    S := Power(S, 7);
+    Put(I, 6.5 + 2.5 * S, 0.66 + 0.22 * S, 0.12 + 0.45 * S, 0.7 + 0.3 * S);
+  end;
+  for I := 0 to Stars - 1 do
+  begin
+    // feste, unregelmaessige Plaetze, jeder Stern mit eigenem Takt
+    S := Frac(Sin((I + 1) * 12.9898) * 43758.5453);
+    S := Abs(S);
+    Point(EnsureRange((I + S) / Stars, 0, 0.9999) * L);
+    Size := Sqr(Sqr(Sin(T * (1.3 + S * 1.4) + I * 2.4)));
+    SX := SX + (S - 0.5) * 5;
+    SY := SY + (Frac(S * 7.3) - 0.5) * 5;
+    Put(Dots + I, 5 + 15 * Size, 0.88, 0.55, Size);
+  end;
+  Renderer.DepthTest := false;
+  // erst deckend, damit das Gold auch auf blauem und rotem Glas golden bleibt
+  Renderer.DrawParticles(Soft, List);
+  Renderer.SetAdditive(true);
+  for I := 0 to Dots - 1 do
+    List[I].Alpha := List[I].Alpha * 0.35;
+  Renderer.DrawParticles(Soft, List);
+  Renderer.SetAdditive(false);
+  Renderer.DepthTest := true;
+end;
+
+procedure TStage.Comet(X, Y, Len, H, R, G, B, A: single);
+begin
+  if (Len <= 0) or (A <= 0) or not Renderer.SupportsMaterials then
+    Exit;
+  if Soft = nil then
+    MakeTextures;
+  CometTex.X := X - Len;
+  CometTex.Y := Y - H / 2;
+  CometTex.W := Len;
+  CometTex.H := H;
+  CometTex.ColR := R;
+  CometTex.ColG := G;
+  CometTex.ColB := B;
+  CometTex.Alpha := A;
+  Renderer.DepthTest := false;
+  // einmal deckend, einmal leuchtend: bleibt auch vor hellen Videos farbig
+  Renderer.DrawTexture(CometTex);
+  Renderer.SetAdditive(true);
+  CometTex.Alpha := 0.6 * A;
+  Renderer.DrawTexture(CometTex);
+  Renderer.SetAdditive(false);
+  Renderer.DepthTest := true;
+  // runder, heller Kopf
+  Glow(X - H * 0.12, Y, H * 0.62 * VertexH / VertexW, H * 0.62, 0.5 + 0.5 * R, 0.5 + 0.5 * G, 0.5 + 0.5 * B, A);
 end;
 
 procedure TStage.Celebrate(Delta: single);

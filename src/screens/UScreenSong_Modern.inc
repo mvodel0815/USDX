@@ -22,10 +22,142 @@ begin
   StatsShown := (Ini.ShowScores > 0) and (Interaction >= 0) and (Interaction <= High(CatSongs.Song)) and
                 (not CatSongs.Song[Interaction].Main) and (Mode <> smJukebox);
   if StatsShown then
-    Stats := DataBase.ReadSongStats(CatSongs.Song[Interaction], Player[0].Level, 5);
+  begin
+    for I := 0 to High(LevelStats) do
+      LevelStats[I] := DataBase.ReadSongStats(CatSongs.Song[Interaction], I, 5);
+    Stats := LevelStats[EnsureRange(Player[0].Level, 0, High(LevelStats))];
+  end;
   if StatsSong <> Interaction then
     StatsTick := SDL_GetTicks;
   StatsSong := Interaction;
+end;
+
+{ In der Party gilt die Schwierigkeit der Partyeinstellungen }
+function TScreenSong.LevelSwitchable: boolean;
+begin
+  Result := MaterialsActive and StatsShown and (Mode = smNormal) and (not MakeMedley) and
+            (CatSongs.VisibleSongs > 0) and (Length(Player) > 0);
+end;
+
+{ Schwierigkeit fuer alle Spieler setzen und merken, die Bestenliste wechselt mit }
+procedure TScreenSong.SetLevel(Level: integer);
+var
+  I: integer;
+begin
+  for I := 0 to High(Player) do
+    Player[I].Level := Level;
+  for I := 0 to High(Ini.PlayerLevel) do
+    Ini.PlayerLevel[I] := Level;
+  Ini.SavePlayerLevels;
+  Stats := LevelStats[Level];
+  StatsTick := SDL_GetTicks;
+  AudioPlayback.PlaySound(SoundLib.Option);
+end;
+
+function TScreenSong.LevelAt(X, Y: integer): integer;
+var
+  I: integer;
+begin
+  Result := -1;
+  if LevelSwitchable then
+    for I := 0 to High(LevelHits) do
+      with LevelHits[I] do
+        if (X >= X_) and (X <= X_ + W) and (Y >= Y_) and (Y <= Y_ + H) then
+          Exit(Level);
+end;
+
+{ Knopf mit der Schwierigkeit, Key zeigt die Taste davor. Level ist das Ziel beim Anklicken. }
+function TScreenSong.LevelButton(X, Y, W, H: single; Level: integer; const Caption, Info: UTF8String; Key: boolean; A: single): boolean;
+var
+  TX, K: single;
+begin
+  SetLength(LevelHits, Length(LevelHits) + 1);
+  LevelHits[High(LevelHits)].X_ := X;
+  LevelHits[High(LevelHits)].Y_ := Y;
+  LevelHits[High(LevelHits)].W := W;
+  LevelHits[High(LevelHits)].H := H;
+  LevelHits[High(LevelHits)].Level := Level;
+  Result := (MouseX >= X) and (MouseX <= X + W) and (MouseY >= Y) and (MouseY <= Y + H);
+
+  Glass(X, Y, W, H, Blend(INK_GLASS, INK_ACCENT, 0.30 + 0.35 * Ord(Result)), 0.15 + 0.25 * Ord(Result), -1, A);
+  TX := X + 14;
+  if Key then
+  begin
+    K := H - 10;
+    Glass(X + 8, Y + 5, Square(K) * 1.1, K, Ink(0.75, 0.8, 0.88), 0.25, 5, A);
+    Write(X + 8 + Square(K) * 0.55, Y + 5 + K * 0.08, K * 0.78, 1, 'L', Ink(0.05, 0.07, 0.09), A, true);
+    TX := X + 16 + Square(K) * 1.1;
+  end;
+  if Info = '' then
+    Write((TX + X + W - 12) / 2, Y + H * 0.17, H * 0.60, 1, Caption, INK_WHITE, A, true, X + W - 12 - TX)
+  else
+  begin
+    Write(TX, Y + H * 0.17, H * 0.60, 0, Caption, INK_WHITE, A, true, W * 0.42);
+    Write(X + W - 14, Y + H * 0.19, H * 0.55, 2, Info, INK_GOLD, A, false, W * 0.5);
+  end;
+end;
+
+{ Aktuelle Schwierigkeit, darunter ein Hinweis auf Ergebnisse in anderen Stufen }
+procedure TScreenSong.DrawLevel(X, Y: single);
+var
+  I, Level: integer;
+  Others: UTF8String;
+begin
+  SetLength(LevelHits, 0);
+  if not LevelSwitchable then
+    Exit;
+  Level := EnsureRange(Player[0].Level, 0, High(LevelStats));
+  LevelButton(X, Y, 142, 30, (Level + 1) mod Length(LevelStats), IDifficultyTranslated[Level], '', true, 1);
+  if Stats.Runs = 0 then
+    Exit;
+  Others := '';
+  for I := 0 to High(LevelStats) do
+    if (I <> Level) and (LevelStats[I].Runs > 0) then
+    begin
+      if Others <> '' then
+        Others := Others + ', ';
+      Others := Others + IDifficultyTranslated[I];
+    end;
+  if Others <> '' then
+    Write(X + 6, Y + 34, 15, 0, Format(Language.Translate('SONG_LEVEL_ALSO'), [Others]), INK_SAND, 1, false, 190);
+end;
+
+{ In dieser Stufe hat noch niemand gesungen: sagen, wo es Ergebnisse gibt }
+procedure TScreenSong.DrawOtherLevels(X, Y, W: single; A: single);
+var
+  I, N, Level: integer;
+  BW, BX: single;
+begin
+  Level := EnsureRange(Player[0].Level, 0, High(LevelStats));
+  N := 0;
+  for I := 0 to High(LevelStats) do
+    if (I <> Level) and (LevelStats[I].Runs > 0) then
+      Inc(N);
+  if (N = 0) or not LevelSwitchable then
+  begin
+    Write(X + W / 2, Y - 16, 26, 1, Language.Translate('SONG_STAT_NONE'), INK_SOFT, A, false, W - 24);
+    Exit;
+  end;
+  if W < 300 then
+    Write(X + W / 2, Y - 56, 19, 1, Format(Language.Translate('SONG_LEVEL_NONE'), [IDifficultyTranslated[Level]]), INK_SOFT, A, false, W - 20)
+  else
+    Write(X + W / 2, Y - 47, 24, 1, Format(Language.Translate('SONG_LEVEL_NONE'), [IDifficultyTranslated[Level]]), INK_SOFT, A, false, W - 40);
+  BW := Min(290, W - 24);
+  BX := X + W / 2 - BW / 2;
+  if W >= 2 * BW + 12 then
+    BX := X + W / 2 - (N * (BW + 12) - 12) / 2;
+  N := 0;
+  for I := 0 to High(LevelStats) do
+    if (I <> Level) and (LevelStats[I].Runs > 0) and (Length(LevelStats[I].Top) > 0) then
+    begin
+      if W >= 2 * BW + 12 then
+        LevelButton(BX + N * (BW + 12), Y, BW, 34, I, IDifficultyTranslated[I],
+          LevelStats[I].Top[0].Name + ' ' + IntToStr(LevelStats[I].Top[0].Score), false, A)
+      else
+        LevelButton(BX, Y - 14 + N * 40, BW, 34, I, IDifficultyTranslated[I],
+          LevelStats[I].Top[0].Name + ' ' + IntToStr(LevelStats[I].Top[0].Score), false, A);
+      Inc(N);
+    end;
 end;
 
 { Kachel mit Durchschnitt, Anzahl der Saenger und Auftritte.
@@ -80,7 +212,7 @@ begin
   A := Ease((SDL_GetTicks - StatsTick) / 260);
   if Stats.Runs = 0 then
   begin
-    Write(X + W / 2, Y + H / 2 - 16, 26, 1, Language.Translate('SONG_STAT_NONE'), INK_SOFT, A, false, W - 40);
+    DrawOtherLevels(X, Y + H / 2, W, A);
     Exit;
   end;
   DrawAverage(X, Y, 158, H, A);
@@ -110,7 +242,7 @@ begin
   Glass(X, Y, W, H, INK_GLASS, 0, 18, 0.95);
   if Stats.Runs = 0 then
   begin
-    Write(X + W / 2, Y + H / 2 - 14, 22, 1, Language.Translate('SONG_STAT_NONE'), INK_SOFT, A, false, W - 24);
+    DrawOtherLevels(X, Y + H / 2, W, A);
     Exit;
   end;
   DrawAverage(X + 8, Y + 8, W - 16, 88, A);
@@ -131,6 +263,7 @@ procedure TScreenSong.DrawStats;
 var
   Places: integer;
 begin
+  SetLength(LevelHits, 0);
   if not StatsShown or MakeMedley or (CatSongs.VisibleSongs = 0) then
     Exit;
   // in der Party stehen rechts die Joker
@@ -141,18 +274,25 @@ begin
   case TSongMenuMode(Ini.SongMenu) of
     smRoulette:
       if Places = 5 then
-        DrawStatsWide(36, 410, 728, 134, 5)
+      begin
+        DrawLevel(36, 351);
+        DrawStatsWide(36, 410, 728, 134, 5);
+      end
       else
         DrawStatsWide(36, 410, 450, 134, 3);
     smChessboard:
       if Places = 5 then
       begin
+        DrawLevel(634, 364);
         Glass(240, 400, 536, 150, INK_GLASS, 0, 20, 0.95);
         DrawStatsWide(250, 408, 516, 134, 5);
       end;
     smList:
       if Places = 5 then
-        DrawStatsTall(524, 106, 252, 226);
+      begin
+        DrawLevel(524, 104);
+        DrawStatsTall(524, 140, 252, 226);
+      end;
   end;
   PaintEnd;
 end;

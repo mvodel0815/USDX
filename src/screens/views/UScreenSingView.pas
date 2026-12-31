@@ -930,6 +930,19 @@ begin
     DrawSongTitle;
   end;
 
+  if MaterialsActive then
+  begin
+    // Textflaeche erst kurz vor dem Gesang zeigen, in langen Pausen ausblenden
+    ScreenSing.Lyrics.Fade := LyricsFade(0);
+    ScreenSing.LyricsDuetP1.Fade := ScreenSing.Lyrics.Fade;
+    ScreenSing.LyricsDuetP2.Fade := LyricsFade(1);
+    if CurrentSong.isDuet and (PlayersPlay <> 1) then
+      ScreenSing.Statics[StaticLyricsBar].Texture.Alpha := Theme.Sing.StaticLyricsBar.Alpha * ScreenSing.LyricsDuetP2.Fade
+    else
+      ScreenSing.Statics[StaticLyricsBar].Texture.Alpha := Theme.Sing.StaticLyricsBar.Alpha * ScreenSing.Lyrics.Fade;
+    ScreenSing.Statics[StaticLyricsBarDuet].Texture.Alpha := Theme.Sing.StaticLyricsBarDuet.Alpha * ScreenSing.LyricsDuetP1.Fade;
+  end;
+
   // draw static menu (FG)
   ScreenSing.DrawFG;
 

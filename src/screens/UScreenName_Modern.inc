@@ -849,6 +849,8 @@ begin
     if L > 0.02 then
       Shine(X, Y, W, H, Tint, 0.42 * L, 34, 22);
     Glass(X, Y, W, H, Blend(INK_GLASS, Tint, 0.16 + 0.22 * L), 0.10 * L, 22);
+    // der gerade gewaehlte Spieler bekommt einen golden funkelnden Rahmen
+    Stage.GoldFrame(X, Y, W, H, 22, L);
     // Lichtkante in der Spielerfarbe
     Glass(X + W * 0.30, Y + H - 13, W * 0.40, 5, Tint, 1, -1);
 
@@ -994,6 +996,8 @@ begin
         Shine(X - Square(D) / 2, Y - D / 2, Square(D), D, T, 0.5 * A, 14);
       Face(FaceTexture(Avatar), X, Y, D, T, L, A);
     end;
+    if (Row = 2) and (Col = I) then
+      Stage.GoldFrame(X - Square(D + 5) / 2, Y - (D + 5) / 2, Square(D + 5), D + 5, -1, L * A);
     if I = Count - 1 then
       Name := Language.Translate('NAME_EDIT_NEW_SHORT');
     Write(X, 498 + (1 - A) * 40 * Ord(Edge >= 1), 17, 1, Name, Blend(INK_WHITE, INK_SAND, L), A, L > 0.5, SLOT_W - 4);

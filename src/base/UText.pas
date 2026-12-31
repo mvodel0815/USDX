@@ -80,6 +80,7 @@ procedure SetFontZ(Z: real);                  // sets Z
 procedure SetFontSize(Size: real);
 function GetFontSize(): real;
 procedure SetFontFamily(FontFamily: integer); // sets active font family
+function  LyricFamily(FontFamily: integer): integer; // Schrift des Songtextes
 procedure SetFontStyle(FontStyle: integer);   // sets active font style (regular, bold, outline, boldhighres)
 procedure SetFont(Family, Style: integer); overload;   // sets active font (family + style)
 procedure SetFont(Font: TFont); overload;              // sets active font (family + style)
@@ -330,15 +331,27 @@ begin
 end;
 
 { Die neue Oberflaeche ersetzt die Standardschrift durch ihre eigene }
-function Family(FontFamily: integer): integer;
+function Replacement(FontFamily: integer; const Name: UTF8String): integer;
 var
   I: integer;
 begin
   Result := FontFamily;
   if MaterialsActive and (FontFamily = 0) then
     for I := 1 to High(FontFamilyNames) do
-      if FontFamilyNames[I] = 'Barlow' then
+      if FontFamilyNames[I] = Name then
         Result := I;
+end;
+
+function Family(FontFamily: integer): integer;
+begin
+  Result := Replacement(FontFamily, 'Barlow');
+end;
+
+{ Der Songtext bekommt eine breitere, kraeftigere Schrift als die Menues.
+  Eine in den Optionen gewaehlte andere Schrift bleibt unangetastet. }
+function LyricFamily(FontFamily: integer): integer;
+begin
+  Result := Replacement(FontFamily, 'Montserrat');
 end;
 
 procedure SetFontFamily(FontFamily: integer);

@@ -115,6 +115,7 @@ type
       LineOColor_act:  TRGBA;      // Color of outline the active word
       }
 
+      Fade:            real;       // Deckkraft der ganzen Textflaeche, 1 = voll sichtbar
       FontFamily:      byte;       // Font family for the lyric text
       FontStyle:       byte;       // Font style for the lyric text
 
@@ -131,6 +132,7 @@ type
       property LineCounter: integer read LCounter;   // lines that were progressed so far (after last clear)
 
       procedure AddLine(Line: PLine);              // adds a line to the queue, if there is space
+      procedure DrawSweep(X, Y, Alpha: real);      // Lichtschweif mit Kopf bei X
       procedure Draw (Beat: real);                 // draw the current (active at beat) lyrics
 
       // clears all cached song specific information
@@ -200,6 +202,7 @@ constructor TLyricEngine.Create(ULX, ULY, ULW, ULH, LLX, LLY, LLW, LLH: real);
 begin
   inherited Create();
 
+  Fade := 1;
   BPM := 0;
   LCounter := 0;
   QueueFull := False;
@@ -239,14 +242,23 @@ end;
 
 { Farbe des gesungenen Textes. Dunkle Spielerfarben (Blau, Rot) werden auf der
   Glasflaeche aufgehellt, sonst ist der Text dort kaum zu lesen. }
-procedure SetActiveColor(const C: TRGBA; Alpha: real);
+function ActiveColor(const C: TRGBA): TRGBA;
 var
   L: real;
 begin
   L := 0;
   if MaterialsActive then
     L := EnsureRange(0.55 - (0.3 * C.R + 0.6 * C.G + 0.1 * C.B), 0, 0.5);
-  SetFontColor(C.R + (1 - C.R) * L, C.G + (1 - C.G) * L, C.B + (1 - C.B) * L, Alpha);
+  Result := C;
+  Result.R := C.R + (1 - C.R) * L;
+  Result.G := C.G + (1 - C.G) * L;
+  Result.B := C.B + (1 - C.B) * L;
+end;
+
+procedure SetActiveColor(const C: TRGBA; Alpha: real);
+begin
+  with ActiveColor(C) do
+    SetFontColor(R, G, B, Alpha);
 end;
 
 {**
@@ -370,6 +382,20 @@ begin
 end;
 
 
+{ Lichtschweif in der Farbe des gesungenen Textes. Er beginnt am linken Rand der
+  Textflaeche und wird hoechstens so lang wie im Vorlauf vor dem Einsatz. }
+procedure TLyricEngine.DrawSweep(X, Y, Alpha: real);
+var
+  L: real;
+  C: TRGBA;
+begin
+  if Alpha <= 0 then
+    Exit;
+  L := Min(230, X - UpperLineX + 12);
+  C := ActiveColor(LineColor_act);
+  Stage.Comet(X + 6, Y, L, 46, C.R, C.G, C.B, Alpha);
+end;
+
 {**
  * Draws the Ball over the LyricLine if needed.
  *}
@@ -434,7 +460,7 @@ begin
   TextSoFar := '';
 
   // setup font
-  SetFontFamily(FontFamily);
+  SetFontFamily(LyricFamily(FontFamily));
   SetFontStyle(FontStyle);
   ResetFont();
 
@@ -515,6 +541,8 @@ var
   LyricsEffect: TLyricsEffect;
   Alpha: real;    // alphalevel to fade out at end
   FontSize, FontScale: real;
+  Sweep, WithBall: boolean;
+  Head: real;
 
   OutlineColor_act: TRGB;                  // outline color actual line
   OutlineColor_dis: TRGB;                  // outline color next line
@@ -529,7 +557,7 @@ begin
     Exit;
 
   // set font size and style
-  SetFontFamily(FontFamily);
+  SetFontFamily(LyricFamily(FontFamily));
   SetFontStyle(FontStyle);
   ResetFont();
 
@@ -601,6 +629,15 @@ begin
     else
       Alpha := ScreenJukebox.LyricsAlpha;
   end;
+  Alpha := Alpha * Fade;
+
+  // Neue Oberflaeche beim Singen: ein Lichtschweif laeuft durch die Zeile und
+  // faerbt den Text ein, beim Effekt "Ball" huepft der Smiley dazu.
+  Sweep := MaterialsActive and (LyricsEffect in [lfxSlide, lfxBall]) and
+    (Display.CurrentScreen <> @ScreenJukebox) and (Display.CurrentScreen <> @ScreenOptionsJukebox);
+  WithBall := LyricsEffect = lfxBall;
+  if Sweep then
+    LyricsEffect := lfxSlide;
 
   // check if this line is active (at least its first note must be active)
   if (Beat >= Line.StartNote) then
@@ -646,6 +683,7 @@ begin
         Alpha := 1 - (Beat - (LastWord.Start + LastWord.Length)) / 15;
         if (Alpha < 0) then
           Alpha := 0;
+        Alpha := Alpha * Fade;
       end
     end
     else
@@ -654,6 +692,14 @@ begin
         Alpha := ILyricsAlphaVals[Ini.JukeboxAlpha]
       else
         Alpha := ScreenJukebox.LyricsAlpha;
+    end;
+
+    if Sweep then
+    begin
+      Head := LyricX + CurWord.X + CurWord.Width * Progress;
+      // nach der letzten Silbe erlischt der Schweif
+      DrawSweep(Head, LyricY + Line.Height / 2, 0.75 * Alpha *
+        EnsureRange(1 - (Beat - LastWord.Start - LastWord.Length) / 4, 0, 1));
     end;
 
     // outline color
@@ -741,7 +787,7 @@ begin
     end;
 
     // draw the ball onto the current word
-    if (LyricsEffect = lfxBall) then
+    if WithBall then
     begin
       DrawBall(LyricX + CurWord.X + CurWord.Width * Progress,
                LyricY - 15 - 15*sin(Progress * Pi), Alpha, (Progress > 0.2) and (Progress < 0.8));
