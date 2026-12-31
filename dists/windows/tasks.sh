@@ -45,6 +45,7 @@ deps+=('SDL2_image,https://www.libsdl.org/projects/SDL_image/release/SDL2_image-
 deps+=('sqlite,https://sqlite.org/2026/sqlite-autoconf-3530100.tar.gz,83e6b2020a034e9a7ad4a72feea59e1ad52f162e09cbd26735a3ffb98359fc4f')
 deps+=('freetype,https://download-mirror.savannah.gnu.org/releases/freetype/freetype-2.14.3.tar.xz,36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f')
 deps+=('dav1d,https://downloads.videolan.org/pub/videolan/dav1d/1.5.4/dav1d-1.5.4.tar.xz,686616b7c69eb88d44459391ab25cac13b6647a3b288835c5784e71c1514a5c5')
+deps+=('nv-codec-headers,https://github.com/FFmpeg/nv-codec-headers/releases/download/n12.1.14.0/nv-codec-headers-12.1.14.0.tar.gz,62b30ab37e4e9be0d0c5b37b8fee4b094e38e570984d56e1135a6b6c2c164c9f')
 deps+=('ffmpeg,https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz,8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e')
 deps+=('lua,https://www.lua.org/ftp/lua-5.5.1.tar.gz,1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce')
 deps+=('libjpeg-turbo,https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.0/libjpeg-turbo-3.2.0.tar.gz,6f30092cef9fb839779646608f4ee14ae3cbac989c47fa05e841b0841f09878e')
@@ -54,6 +55,9 @@ deps+=('libtiff,https://download.osgeo.org/libtiff/tiff-4.7.1.tar.xz,b92017489bd
 PROJECTM_VERSION=4.1.6
 deps+=('projectm',https://github.com/projectM-visualizer/projectm/archive/4d2849333b63235a6af4d1f02508a97529d96dc7.tar.gz,218e1e5042ae4caaf7b17497722e9a04b4844444a6e2844f58ddce0c805043ea)
 deps+=('projectm-eval,https://github.com/projectM-visualizer/projectm-eval/archive/refs/tags/v1.0.6.tar.gz,d663f7fc2c6962e29d5f3977f22c9a988e01638911e0efabea6b7ed4dcb0a8ce')
+deps+=('portaudio,https://github.com/PortAudio/portaudio/archive/refs/tags/v19.7.0.tar.gz,5af29ba58bbdbb7bbcefaaecc77ec8fc413f0db6f4c4e286c40c3e1b83174fa0')
+# ASIO SDK: Steinberg ASIO license or GPL-3.0-only; only common/ and host/ are used (see task_portaudio)
+deps+=('//asiosdk,https://download.steinberg.net/sdk_downloads/ASIO-SDK_2.3.4_2025-10-15.zip,d5ebf0c20dd2c5f43771fd0c1418f4b361bf52434ee670097cfa6b3a335e2eca')
 deps+=('opencv,https://github.com/opencv/opencv/archive/refs/tags/4.13.0.tar.gz,1d40ca017ea51c533cf9fd5cbde5b5fe7ae248291ddf2af99d4c17cf8e13017d')
 
 # DLL Names
@@ -70,6 +74,7 @@ sqlite_DLLs=libsqlite3-0:sqlite3
 freetype_DLLs=libfreetype
 opencv_DLLs="libopencv_core libopencv_imgcodecs libopencv_imgproc libopencv_videoio"
 projectm_DLLs=libprojectM-4:projectM-4
+portaudio_DLLs=libportaudio
 
 clean_prefix() {
 	tput setaf 2 && tput bold
@@ -210,6 +215,30 @@ task_sdl2_image() {
 	copy_msys2_dlls "$SDL2_image_DLLs"
 }
 
+task_portaudio() {
+	start_build portaudio PortAudio || return 0
+	# The ASIO SDK zip also contains logo files with non-ASCII names; extract only what PortAudio needs.
+	rm -rf "$SRC/asiosdk"
+	unzip -q "$SRC/dl/ASIO-SDK_2.3.4_2025-10-15.zip" 'ASIOSDK/common/*' 'ASIOSDK/host/*' 'ASIOSDK/LICENSE.txt' -d "$SRC/asiosdk"
+	# USDX offers WASAPI and ASIO only; leaving out MME, DirectSound and WDM-KS
+	# keeps Pa_Initialize fast and avoids listing every device several times.
+	cmake -S . -B build \
+		"${CMAKE_DEFAULT_OPTIONS[@]}" \
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+		-DPA_BUILD_SHARED=ON \
+		-DPA_BUILD_STATIC=OFF \
+		-DPA_USE_WASAPI=ON \
+		-DPA_USE_ASIO=ON \
+		-DASIOSDK_ROOT_DIR="$SRC/asiosdk/ASIOSDK" \
+		-DPA_USE_WMME=OFF \
+		-DPA_USE_DS=OFF \
+		-DPA_USE_WDMKS=OFF \
+		-DPA_USE_WDMKS_DEVICE_INFO=OFF
+	cmake --build build --target install --parallel
+	rm -rf build
+	copy_msys2_dlls "$portaudio_DLLs"
+}
+
 task_sqlite() {
 	start_build sqlite SQLite || return 0
 	./configure --prefix="$PREFIX" PKG_CONFIG_PATH="$PKG_CONFIG_PATH" CC="$CC" CXX="$CXX" \
@@ -243,6 +272,11 @@ task_dav1d() {
 	copy_msys2_dlls "$dav1d_DLLs"
 }
 
+task_nv_codec_headers() {
+	start_build nv-codec-headers || return 0
+	make PREFIX="$PREFIX" install
+}
+
 task_ffmpeg() {
 	start_build ffmpeg FFmpeg || return 0
 	./configure \
@@ -270,6 +304,7 @@ task_ffmpeg() {
 		--disable-libx264 \
 		--disable-libx265 \
 		--disable-vaapi \
+		--enable-ffnvcodec \
 		--disable-network \
 		--disable-indevs \
 		--disable-outdevs \
@@ -436,7 +471,7 @@ add_dll() {
 
 task_install() {
 	rm -f $DLL_DIR/*.debug $DLL_DIR/*.dll
-	for i in $ffmpeg_DLLs $dav1d_DLLs $libjpeg_turbo_DLLs $libpng_DLLs $libtiff_DLLs $libwebp_DLLs $SDL2_DLLs $SDL2_image_DLLs $lua_DLLs $sqlite_DLLs $freetype_DLLs $projectm_DLLs $opencv_DLLs; do
+	for i in $ffmpeg_DLLs $dav1d_DLLs $libjpeg_turbo_DLLs $libpng_DLLs $libtiff_DLLs $libwebp_DLLs $SDL2_DLLs $SDL2_image_DLLs $lua_DLLs $sqlite_DLLs $freetype_DLLs $projectm_DLLs $opencv_DLLs $portaudio_DLLs; do
 		add_dll "$i"
 	done
 	for i in $PREFIX/bin/msys2/*.dll; do
@@ -544,11 +579,15 @@ if [ "$1" == "all_deps" ]; then
 	echo
 	task_sdl2
 	echo
+	task_portaudio
+	echo
 	task_sdl2_image
 	echo
 	task_sqlite
 	echo
 	task_dav1d
+	echo
+	task_nv_codec_headers
 	echo
 	task_ffmpeg
 	echo

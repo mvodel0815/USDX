@@ -82,6 +82,7 @@ uses
   UJoystick,
   ULanguage,
   ULog,
+  UMenu,
   UPathUtils,
   UPlaylist,
   UMusic,
@@ -150,12 +151,13 @@ begin
     {$ENDIF}
     WindowTitle := USDXVersionStr;
 
+    // Commandline Parameter Parser
+    // must run before Platform.Init, which changes the current directory of installed Linux versions
+    Params := TCMDParams.Create;
+
     Platform.Init;
     Log.Title := WindowTitle;
     Log.FileOutputEnabled := true;
-    
-    // Commandline Parameter Parser
-    Params := TCMDParams.Create;
 
     if Platform.TerminateIfAlreadyRunning(WindowTitle) then
       Exit;
@@ -361,6 +363,9 @@ begin
       // keyboard/mouse/joystick events
       CheckEvents;
 
+      // reopen the audio output if the system took it away
+      AudioPlayback.CheckOutputDevice;
+
       // reload the songs if requested (F5)
       ReloadSongsIfRequested;
 
@@ -560,7 +565,7 @@ begin
 
           if Event.key.keysym.sym = SDLK_RETURN then
           begin
-            if (SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT) = KMOD_LALT) then
+            if (SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT) = KMOD_LALT) then
             begin
               if SwitchVideoMode(Mode_Fullscreen) = Mode_Fullscreen then Ini.FullScreen := 1
               else Ini.FullScreen := 0;

@@ -261,6 +261,8 @@ uses
   //******************************
 
 {$IFDEF UseFFmpegVideo}
+  UVideoHWDecode            in 'media\UVideoHWDecode.pas',
+  UVideoDecoder             in 'media\UVideoDecoder.pas',
   UVideo                    in 'media\UVideo.pas',
 {$ENDIF}
 {$IFDEF UseProjectM}

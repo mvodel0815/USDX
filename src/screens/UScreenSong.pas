@@ -690,11 +690,11 @@ begin
   CloseMessage();
 
   SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT);
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT);
 
   if (Songs.SongList.Count > 0) and (FreeListMode) then
   begin
-    if (SDL_ModState = KMOD_LCTRL) and (High(DLLMan.Websites) >= 0) then
+    if (SDL_ModState = LCTRL_MODIFIER) and (High(DLLMan.Websites) >= 0) then
     begin
       if (Ini.ShowWebScore < High(DLLMan.Websites)) then
         Ini.ShowWebScore := Ini.ShowWebScore + 1
@@ -728,11 +728,11 @@ begin
   CloseMessage();
 
   SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT);
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT);
 
   if (Songs.SongList.Count > 0) and (FreeListMode) then
   begin
-    if (SDL_ModState = KMOD_LCTRL) and (High(DLLMan.Websites) >= 0) then
+    if (SDL_ModState = LCTRL_MODIFIER) and (High(DLLMan.Websites) >= 0) then
     begin
       if (Ini.ShowWebScore > 0) then
         Ini.ShowWebScore := Ini.ShowWebScore - 1
@@ -924,7 +924,7 @@ begin
   begin // Key Down
 
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
-    + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT);
+    + LCTRL_MODIFIER + RCTRL_MODIFIER + KMOD_LALT  + KMOD_RALT);
 
     //Jump to Artist/Title
     if ((SDL_ModState and KMOD_LALT <> 0) and (FreeListMode)) then
@@ -1048,7 +1048,7 @@ begin
     // **********************
     // * workaround for LCTRL+R: it should be changed when we have a solution for the
     // * CTRL+'A'..'Z' problem
-    if (SDL_ModState = KMOD_LCTRL) and (PressedKey = SDLK_R) then
+    if (SDL_ModState = LCTRL_MODIFIER) and (PressedKey = SDLK_R) then
       CharCode := UCS4Char('R');
     // **********************
 
@@ -1217,7 +1217,7 @@ begin
                 end;
               end;
             end
-            else if (SDL_ModState = KMOD_LCTRL) and (Ini.TabsAtStartup = 1) then // random in all categories
+            else if (SDL_ModState = LCTRL_MODIFIER) and (Ini.TabsAtStartup = 1) then // random in all categories
             begin
               repeat
                 I2 := Random(High(CatSongs.Song) + 1);
@@ -1627,7 +1627,7 @@ begin
           end
           else
           begin
-            if (SDL_ModState = KMOD_LCTRL) then
+            if (SDL_ModState = LCTRL_MODIFIER) then
             begin
             end
             else
@@ -1642,7 +1642,7 @@ begin
           end
           else
           begin
-            if (SDL_ModState = KMOD_LCTRL) then
+            if (SDL_ModState = LCTRL_MODIFIER) then
             begin
             end
             else
@@ -1658,7 +1658,7 @@ begin
           end
           else
           begin
-            if (SDL_ModState = KMOD_LCTRL) then
+            if (SDL_ModState = LCTRL_MODIFIER) then
             begin
             end
             else
@@ -3437,7 +3437,8 @@ begin
       Statics[StaticActual].Texture.Alpha := 1
     else
     begin
-      if (CoverTime < 9) and Assigned(fCurrentVideo) then
+      // the cover stays until the video has its first frame
+      if (CoverTime < 9) and Assigned(fCurrentVideo) and fCurrentVideo.HasFrame() then
       begin
 
         //Update Fading Time
@@ -3452,8 +3453,8 @@ begin
   end
   else
   begin
-    // cover fade
-    if (CoverTime < 9) then
+    // cover fade, the cover stays until the video has its first frame
+    if (CoverTime < 9) and (not Assigned(fCurrentVideo) or fCurrentVideo.HasFrame()) then
     begin
       {if (CoverTime < 1) and (CoverTime + TimeSkip >= 1) then
       begin
