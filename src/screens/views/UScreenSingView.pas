@@ -1281,6 +1281,8 @@ begin
       br := (CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].Notes[CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].HighNote].StartBeat +
                 CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].Notes[CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].HighNote].Duration -
                 CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].Notes[0].StartBeat) / SongDuration*w;  //br = last note of sentence position + its duration - first note of sentence position
+      if pos >= w then Continue; // Noten hinter dem Ende der Musik
+      br := Min(br, w - pos);
       QuadList[I].X := x+pos;
       QuadList[I].Y := y;
       QuadList[I].Z := 0;
@@ -1307,6 +1309,7 @@ begin
   QuadList[I].ColG := Theme.Sing.StaticTimeProgress.ColG;
   QuadList[I].ColB := Theme.Sing.StaticTimeProgress.ColB;
   QuadList[I].Alpha := 1;
+  SetLength(QuadList, I + 1);
   Renderer.DrawQuads(QuadList);
 end;
 

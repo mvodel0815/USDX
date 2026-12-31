@@ -1069,6 +1069,14 @@ begin
       // determine lyric help bar position and size
       Bounds.Left := MoveStartX + BarProgress * MoveDist;
       Bounds.Right := Bounds.Left + BarWidth;
+      if UseMaterials then
+      begin
+        // gleicher Weg zur gleichen Zeit, aber innerhalb der Glasflaeche
+        Bounds.Right := Left + Max(0, MoveDist) + BarWidth - 4;
+        Bounds.Left := Theme.Sing.StaticLyricsBar.X + 8;
+        Bounds.Left := Bounds.Left + BarProgress * Max(0, Bounds.Right - 42 - Bounds.Left);
+        Bounds.Right := Bounds.Left + 42;
+      end;
       if (CurrentSong.isDuet) and (PlayersPlay <> 1) then
       begin
         if (CP = 0) then

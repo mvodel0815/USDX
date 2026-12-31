@@ -237,6 +237,18 @@ begin
   inherited;
 end;
 
+{ Farbe des gesungenen Textes. Dunkle Spielerfarben (Blau, Rot) werden auf der
+  Glasflaeche aufgehellt, sonst ist der Text dort kaum zu lesen. }
+procedure SetActiveColor(const C: TRGBA; Alpha: real);
+var
+  L: real;
+begin
+  L := 0;
+  if MaterialsActive then
+    L := EnsureRange(0.55 - (0.3 * C.R + 0.6 * C.G + 0.1 * C.B), 0, 0.5);
+  SetFontColor(C.R + (1 - C.R) * L, C.G + (1 - C.G) * L, C.B + (1 - C.B) * L, Alpha);
+end;
+
 {**
  * Clears all cached Song specific Information.
  *}
@@ -375,9 +387,14 @@ begin
     if Singing and (BallSingTex <> nil) and not BallSingTex.IsEmpty then
       Face := BallSingTex;
     Face.H := 30;
-    Face.W := 30 * VertexH / VertexW;
-    Face.X := XBall - Face.W / 2;
     Face.Y := YBall - 8;
+    if Face.Y < 2 then // Duett, Zeile am oberen Bildrand: kleiner, damit der Text frei bleibt
+    begin
+      Face.H := 17;
+      Face.Y := 2;
+    end;
+    Face.W := Face.H * VertexH / VertexW;
+    Face.X := XBall - Face.W / 2;
     Face.Alpha := Alpha;
     Stage.Glow(XBall, YBall + 7, 50, 66, 1, 0.62, 0.2, 0.45 * Alpha);
     Renderer.DrawTexture(Face);
@@ -647,7 +664,7 @@ begin
       // only highlight current word and not that ones before in this line
       SetFontColor(LineColor_en.R, LineColor_en.G ,LineColor_en.B, Alpha)
     else
-      SetFontColor(LineColor_act.R, LineColor_act.G ,LineColor_act.B, Alpha);
+      SetActiveColor(LineColor_act, Alpha);
 
     DrawLyricsWords(Line, LyricX, LyricY, 0, Line.CurWord-1);
 
@@ -678,7 +695,7 @@ begin
         WordY := LyricY;
 
       // change the color of the current word
-      SetFontColor(LineColor_act.R, LineColor_act.G ,LineColor_act.B, Alpha);
+      SetActiveColor(LineColor_act, Alpha);
 
       DrawLyricsWords(Line, LyricX + CurWord.X, WordY, Line.CurWord, Line.CurWord);
     end
@@ -690,7 +707,7 @@ begin
       FontSize := GetFontSize();
       FontScale := 1.0 + ((1 - Progress) * 0.5);
       SetFontSize(FontSize * FontScale);
-      SetFontColor(LineColor_act.R, LineColor_act.G ,LineColor_act.B, Alpha);
+      SetActiveColor(LineColor_act, Alpha);
       DrawLyricsWords(Line,
         LyricX + CurWord.X + ((1 - FontScale) * (CurWord.Width / 2)),
         LyricY + ((1 - FontScale) * (Line.Height / 2)),
@@ -710,7 +727,7 @@ begin
       Renderer.SetTextClipBoundary((LyricX + CurWord.X + (CurWord.Width * Progress)), cdRight);
 
       // and draw active left part
-      SetFontColor(LineColor_act.R, LineColor_act.G ,LineColor_act.B, Alpha);
+      SetActiveColor(LineColor_act, Alpha);
       DrawLyricsWords(Line, LyricX + CurWord.X, LyricY, Line.CurWord, Line.CurWord);
 
       // clip active left part of the current word
