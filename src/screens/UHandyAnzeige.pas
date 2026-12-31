@@ -425,7 +425,9 @@ begin
   begin
     Visible := true;
     fErgebnis := '';
-  end;
+  end
+  else if not HandyMikro.Vorhanden() then
+    ScreenPopupInfo.ShowPopup(Language.Translate('BUEHNE_HANDY_FEHLT'));
 end;
 
 procedure THandyAnzeige.Schliessen;

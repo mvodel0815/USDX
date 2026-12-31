@@ -23,7 +23,7 @@ Eigene Erweiterung von UltraStar Deluxe im Zweig `handymikro`. Enthalten sind au
 
 Tonerkennung und Punkte sind nicht verändert. `UBeatTimer` rechnet zusätzlich den Versatz des Telefons ein, sonst bleibt die Zeitsteuerung gleich.
 
-Die Quellen des Hilfsprogramms, der Weboberfläche und der Android-App liegen in einem eigenen, privaten Repository `handymikro`, weil der Signaturschlüssel der App dort dazugehört. Ohne den Ordner `plugins/handymikro` läuft das Spiel wie gewohnt, Kachel und Hinweis entfallen dann.
+Die Quellen des Hilfsprogramms, der Weboberfläche und der Android-App liegen in einem eigenen, privaten Repository `handymikro`, weil der Signaturschlüssel der App dort dazugehört. Ohne den Ordner `plugins/handymikro` läuft das Spiel wie gewohnt, die Kachel „Handys“ meldet dann den fehlenden Ordner.
 
 ## Windows-EXE bauen
 
