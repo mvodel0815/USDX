@@ -7,9 +7,9 @@ const
   ACT_FACE  = 1;
   ACT_PHOTO = 2;
   ACT_FILE  = 3;
-  ACT_LEVEL = 4;
-  ACT_COLOR = 5;
-  ACTIONS   = 6;
+  ACT_COLOR = 4;
+  ACTIONS   = 5;
+  ROW_LEVEL = 4;   // Zeile der Schwierigkeit, liegt direkt unter den Karten
   GRID_W    = 9;
   GRID_H    = 4;
   SLOTS     = 12;  // sichtbare Spieler der Liste, davor steht fest das Plus
@@ -27,6 +27,8 @@ const
   HIT_FIELD = 9;
   HIT_LESS  = 10;
   HIT_MORE  = 11;
+  HIT_EASIER = 12;
+  HIT_HARDER = 13;
 
 function TScreenName.FaceTexture(Avatar: integer): TTexture;
 begin
@@ -70,7 +72,7 @@ procedure TScreenName.SetRow(NewRow: integer);
 begin
   if NewRow < 0 then
     NewRow := 0;
-  if NewRow > 3 then
+  if NewRow > ROW_LEVEL then
     NewRow := 3;
   if NewRow <> Row then
   begin
@@ -90,6 +92,36 @@ begin
     AudioPlayback.PlaySound(SoundLib.Change);
   end;
   Focus;
+end;
+
+{ Zeile darueber oder darunter. Die Schwierigkeit liegt zwischen Karten und Knoepfen. }
+procedure TScreenName.StepRow(Delta: integer);
+const
+  ORDER: array[0..4] of integer = (0, ROW_LEVEL, 1, 2, 3);
+var
+  I: integer;
+begin
+  for I := 0 to High(ORDER) do
+    if ORDER[I] = Row then
+    begin
+      SetRow(ORDER[EnsureRange(I + Delta, 0, High(ORDER))]);
+      Exit;
+    end;
+end;
+
+{ Schwierigkeit eines Spielers eine Stufe weiter oder zurueck, er wird dabei ausgewaehlt }
+procedure TScreenName.StepLevel(Index, Delta: integer);
+var
+  N: integer;
+begin
+  if (Index < 0) or (Index >= UIni.IPlayersVals[CountIndex]) then
+    Exit;
+  N := Length(IDifficultyTranslated);
+  PlayerIndex := Index;
+  FreshName := true;
+  PlayerLevel[Index] := (PlayerLevel[Index] + Delta + N) mod N;
+  RefreshProfile;
+  AudioPlayback.PlaySound(SoundLib.Option);
 end;
 
 { Texteingabe nur dort, wo wirklich ein Name geschrieben wird }
@@ -215,12 +247,6 @@ begin
         TakeFile(ChoosePhoto)
       else
         ScreenPopupInfo.ShowPopup(Language.Translate('NAME_DROP_FILE'));
-    ACT_LEVEL:
-      begin
-        PlayerLevel[PlayerIndex] := (PlayerLevel[PlayerIndex] + 1) mod Length(IDifficultyTranslated);
-        RefreshProfile;
-        AudioPlayback.PlaySound(SoundLib.Option);
-      end;
     ACT_COLOR:
       begin
         C := NoRepeatColors(Num[PlayerIndex] + 1, PlayerIndex, 1);
@@ -677,11 +703,14 @@ begin
       case Row of
         1: DoAction(Col);
         2: UseTemplate(Col);
+        ROW_LEVEL: StepLevel(PlayerIndex, 1);
       else
         Exit(false);
       end;
-    SDLK_DOWN: SetRow(Row + 1);
-    SDLK_UP: SetRow(Row - 1);
+    SDLK_DOWN: StepRow(1);
+    SDLK_UP: StepRow(-1);
+    SDLK_PAGEUP: StepLevel(PlayerIndex, 1);
+    SDLK_PAGEDOWN: StepLevel(PlayerIndex, -1);
     SDLK_LEFT, SDLK_RIGHT:
       begin
         if PressedKey = SDLK_LEFT then
@@ -689,7 +718,7 @@ begin
         else
           N := 1;
         case Row of
-          0, 3:
+          0, 3, ROW_LEVEL:
             begin
               PlayerIndex := (PlayerIndex + N + Count) mod Count;
               FreshName := true;
@@ -709,9 +738,16 @@ begin
         PlayerNames[PlayerIndex] := Button[PlayerName].Text[0].Text;
       end
       else
-        SetRow(Row - 1);
+        StepRow(-1);
   else
-    if (Row = 0) and IsPrintableChar(CharCode) then
+    if Row = ROW_LEVEL then
+    begin
+      if PressedKey = SDLK_SPACE then
+        StepLevel(PlayerIndex, 1)
+      else if (PressedKey >= SDLK_1) and (PressedKey <= SDLK_6) then
+        StepLevel(PressedKey - SDLK_1, 1);
+    end
+    else if (Row = 0) and IsPrintableChar(CharCode) then
     begin
       if FreshName then // wie markierter Text: der erste Buchstabe ersetzt den alten Namen
         PlayerNames[PlayerIndex] := '';
@@ -786,6 +822,12 @@ begin
           5: ModernKey(SDLK_RETURN, 0);
           6: ModernKey(SDLK_ESCAPE, 0);
           7: ModernKey(SDLK_BACKSPACE, 0);
+          HIT_EASIER, HIT_HARDER:
+            begin
+              Row := ROW_LEVEL;
+              Focus;
+              StepLevel(Hits[N].I, 1 - 2 * Ord(Hits[N].K = HIT_EASIER));
+            end;
           HIT_EDIT:
             begin
               Row := 2;
@@ -823,14 +865,14 @@ const
   WIDTHS: array[1..6] of integer = (250, 230, 205, 172, 140, 118);
 var
   I, Count, W: integer;
-  X, Y, H, D, L, In_, Step, CW: single;
+  X, Y, H, D, L, In_, Step, CW, LX, LY, Lit: single;
   C: TRGB;
   Tint: TInk;
   S: UTF8String;
 begin
   Count := UIni.IPlayersVals[CountIndex];
   W := WIDTHS[EnsureRange(Count, 1, 6)];
-  H := 250;
+  H := 214;
   Step := W + 14;
   for I := 0 to Count - 1 do
   begin
@@ -861,17 +903,28 @@ begin
     if (I = PlayerIndex) and (Row = 0) and (Mode = nmCards) and not FreshName and ((SDL_GetTicks div 450) mod 2 = 0) then
       S := S + '|';
     Write(X + W / 2, Y + 168, 34, 1, S, INK_WHITE, 1, true, W - 20);
-    CW := Min(W - 24, 104);
-    Glass(X + (W - CW) / 2, Y + 209, CW, 23, INK_GLASS, 0, -1, 0.9);
-    Write(X + W / 2, Y + 212, 16, 1, IDifficultyTranslated[EnsureRange(PlayerLevel[I], 0, High(IDifficultyTranslated))], INK_SOFT, 1, false, CW - 10);
     Write(X + 12, Y + 8, 17, 0, 'P' + IntToStr(I + 1), Blend(Tint, INK_WHITE, 0.45), 1, true);
     Hit(0, I, X, Y, W, H);
+
+    // Schwierigkeit direkt unter der Karte, Pfeile oder Klick stellen sie um
+    CW := Min(W, 190);
+    LX := X + (W - CW) / 2;
+    LY := 318 + (1 - In_) * 240;
+    Lit := Ord((I = PlayerIndex) and (Row = ROW_LEVEL) and (Mode = nmCards));
+    if Lit > 0 then
+      Shine(LX, LY, CW, 34, INK_ACCENT, 0.6, 14);
+    Glass(LX, LY, CW, 34, Blend(INK_GLASS, INK_ACCENT, Lit), Lit, -1);
+    Symbol('Select_ArrowLeft', LX + 14, LY + 17, 15, Blend(INK_SAND, INK_WHITE, Lit));
+    Symbol('Select_ArrowRight', LX + CW - 14, LY + 17, 15, Blend(INK_SAND, INK_WHITE, Lit));
+    Write(LX + CW / 2, LY + 8, 18, 1, IDifficultyTranslated[EnsureRange(PlayerLevel[I], 0, High(IDifficultyTranslated))], INK_WHITE, 1, Lit > 0, CW - 50);
+    Hit(HIT_EASIER, I, LX, LY, CW * 0.3, 34);
+    Hit(HIT_HARDER, I, LX + CW * 0.3, LY, CW * 0.7, 34);
   end;
 end;
 
 procedure TScreenName.DrawActions(Age: single);
 const
-  ICONS: array[0..ACTIONS - 1] of string = ('KTParty', 'SymbolGast', 'SymbolKamera', 'SymbolBild', 'KTWerkzeuge', 'SymbolFarbe');
+  ICONS: array[0..ACTIONS - 1] of string = ('KTParty', 'SymbolGast', 'SymbolKamera', 'SymbolBild', 'SymbolFarbe');
 var
   I: integer;
   X, Y, A, L: single;
@@ -883,7 +936,7 @@ begin
   Y := 362 + (1 - A) * 40;
   for I := 0 to ACTIONS - 1 do
   begin
-    X := 27 + I * 125;
+    X := 27 + I * 150;
     if (Row = 1) and (Col = I) then
       ActLit[I] := ActLit[I] + (1 - ActLit[I]) * Min(1, TimeSkip * 14)
     else
@@ -894,11 +947,10 @@ begin
       ACT_FACE:  S := Language.Translate('NAME_ACT_FACE');
       ACT_PHOTO: S := Language.Translate('NAME_ACT_PHOTO');
       ACT_FILE:  S := Language.Translate('NAME_ACT_FILE');
-      ACT_LEVEL: S := Language.Translate('NAME_ACT_LEVEL');
     else
       S := Language.Translate('NAME_ACT_COLOR');
     end;
-    Glass(X, Y - 2 * L, 121, 40, Blend(INK_GLASS, INK_ACCENT, L), L, -1, A);
+    Glass(X, Y - 2 * L, 146, 40, Blend(INK_GLASS, INK_ACCENT, L), L, -1, A);
     T := INK_WHITE;
     if I = ACT_COLOR then
     begin
@@ -908,8 +960,8 @@ begin
     end
     else
       Symbol(ICONS[I], X + 20, Y + 20 - 2 * L, 25, INK_WHITE, A);
-    Write(X + 34, Y + 10 - 2 * L, 18, 0, S, INK_WHITE, A, false, 80);
-    Hit(1, I, X, Y, 121, 40);
+    Write(X + 34, Y + 10 - 2 * L, 18, 0, S, INK_WHITE, A, false, 104);
+    Hit(1, I, X, Y, 146, 40);
   end;
 end;
 
@@ -1242,6 +1294,11 @@ begin
   begin
     Write(24, 560, 16, 0, Language.Translate('NAME_HINT_EDIT'), INK_SOFT, 0.9, false, 270);
     Write(776, 560, 16, 2, Language.Translate('NAME_HINT_DELETE'), INK_SOFT, 0.9, false, 270);
+  end
+  else if Row = ROW_LEVEL then
+  begin
+    Write(24, 560, 16, 0, Language.Translate('NAME_HINT_TYPE'), INK_SOFT, 0.9, false, 270);
+    Write(776, 560, 16, 2, Language.Translate('NAME_HINT_LEVEL'), INK_SOFT, 0.9, false, 270);
   end
   else
   begin

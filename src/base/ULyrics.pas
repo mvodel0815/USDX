@@ -460,7 +460,7 @@ begin
   TextSoFar := '';
 
   // setup font
-  SetFontFamily(LyricFamily(FontFamily));
+  SetFontFamily(FontFamily);
   SetFontStyle(FontStyle);
   ResetFont();
 
@@ -557,7 +557,7 @@ begin
     Exit;
 
   // set font size and style
-  SetFontFamily(LyricFamily(FontFamily));
+  SetFontFamily(FontFamily);
   SetFontStyle(FontStyle);
   ResetFont();
 

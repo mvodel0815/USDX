@@ -148,6 +148,8 @@ type
       procedure Hit(Kind, Index: integer; X, Y, W, H: single);
       procedure ModernShow;
       procedure SetRow(NewRow: integer);
+      procedure StepRow(Delta: integer);
+      procedure StepLevel(Index, Delta: integer);
       procedure SetFace(Avatar: integer);
       procedure Celebrate(Index: integer);
       procedure AddFace(const FileName: IPath);
