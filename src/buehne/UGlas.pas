@@ -94,6 +94,8 @@ type
       fInnen: integer;
       fLetzte: Int64;
       // Schrift
+      // eigene Bibliothek: die der übrigen Schriften wird bei jedem Theme-Wechsel geschlossen
+      fBibliothek: FT_Library;
       fGesicht: array[0..1] of array of FT_Face;
       fPixel: array[0..1] of array of integer;
       fAtlas: GLuint;
@@ -493,6 +495,8 @@ begin
   for I := 0 to 1 do
     for J := 0 to High(fGesicht[I]) do
       FT_Done_Face(fGesicht[I][J]);
+  if fBibliothek <> nil then
+    FT_Done_FreeType(fBibliothek);
   inherited;
 end;
 
@@ -782,6 +786,8 @@ var
   Datei: IPath;
   G: FT_Face;
 begin
+  if (fBibliothek = nil) and (FT_Init_FreeType(fBibliothek) <> 0) then
+    raise Exception.Create('FreeType lässt sich nicht starten');
   for I := 0 to 1 do
   begin
     SetLength(fGesicht[I], 0);
@@ -789,7 +795,7 @@ begin
       for K := 0 to FontPaths.Count - 1 do
       begin
         Datei := IPath(FontPaths[K]).Append(DATEIEN[I, J]);
-        if Datei.IsFile and (FT_New_Face(TFreeType.GetLibrary(), PChar(Datei.ToNative), 0, G) = 0) then
+        if Datei.IsFile and (FT_New_Face(fBibliothek, PChar(Datei.ToNative), 0, G) = 0) then
         begin
           SetLength(fGesicht[I], Length(fGesicht[I]) + 1);
           fGesicht[I][High(fGesicht[I])] := G;

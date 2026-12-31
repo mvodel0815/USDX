@@ -186,7 +186,7 @@ begin
     1, 2, 3: begin Abstand := 520; Mass := 1; end;
     4:       begin Abstand := 430; Mass := 0.84; end;
     5:       begin Abstand := 360; Mass := 0.72; end;
-    else     begin Abstand := 302; Mass := 0.62; end;
+    else     begin Abstand := 292; Mass := 0.61; end;
   end;
 
   Hoechst := -1; Sieger := 0; Gleich := false;

@@ -8,6 +8,7 @@ AENDERN = {
     'DefaultLegendStatic': dict(Reflection=0), 'DefaultLegendText': dict(Y=550, Size=19, Color='White', Reflection=0),
     'DefaultFadeButton': dict(Reflection=0, SelectH=50),
     'OptionsButtonGame': dict(SelectH=50),
+    'OptionsTextDescription': dict(Y=131, Size=26), 'EditTextDescription': dict(Y=201, Size=26),
     # Songmenü und Suche: mittige Tafel mit größeren Zeilen
     'SongMenuBackground': dict(Alpha=0.45), 'SongMenuStatic1': dict(X=250, Y=120, W=300, H=290), 'SongMenuStatic2': dict(X=274, Y=140),
     'SongMenuTextMenu': dict(X=306, Y=134, Color='White', Size=34),

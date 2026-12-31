@@ -108,6 +108,8 @@ function Name(Nr: integer): UTF8String;
 begin
   if AKTION[Nr] < 0 then
     Result := Language.Translate('BUEHNE_HANDYS')
+  else if AKTION[Nr] = 5 then
+    Result := Language.Translate('BUEHNE_OPTIONEN')
   else
     Result := Theme.Main.Description[AKTION[Nr]];
 end;

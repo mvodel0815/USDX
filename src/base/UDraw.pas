@@ -287,6 +287,8 @@ var
   Rec:    TRecR;
   TexRec: TRecR;
 begin
+  if BuehneAn then
+    Buehne.Fuellung(ScreenJukebox.Tex_Background);
   if (ScreenJukebox.Tex_Background <> nil) then
   begin
     if (Ini.MovieSize <= 1) then  //HalfSize BG
@@ -377,6 +379,11 @@ end;
 
 procedure SingDrawJukeboxBlackBackground;
 begin
+  if BuehneAn then
+  begin
+    Buehne.Hintergrund(0, 0.6);
+    Exit;
+  end;
   Renderer.DrawQuad(0, 0, 0, RenderW, RenderH, 0, 0, 0, 1);
 end;
 
