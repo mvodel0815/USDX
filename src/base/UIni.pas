@@ -1510,6 +1510,8 @@ begin
 end;
 
 procedure TIni.LoadThemes(IniFile: TCustomIniFile);
+var
+  I, Stage: integer;
 begin
   // No Theme Found
   if (Length(ITheme) = 0) then
@@ -1520,6 +1522,23 @@ begin
   Theme := ReadArrayIndex(ITheme, IniFile, 'Themes', 'Theme', IGNORE_INDEX, DEFAULT_THEME, true);
   if (Theme = -1) then
     Theme := 0;
+
+  // Whoever comes from one of the two original themes sees the new one once.
+  // As soon as the settings are saved the choice of the user counts.
+  if not IniFile.ValueExists('Themes', 'StageIntroduced') and
+     ((ITheme[Theme] = 'Modern') or (ITheme[Theme] = 'Deluxe')) then
+  begin
+    Stage := -1;
+    for I := 0 to High(ITheme) do
+      // compares without the umlaut, so the result does not depend on the code page
+      if (Length(ITheme[I]) = 6) and (ITheme[I][1] = 'B') and (Copy(ITheme[I], 4, 3) = 'hne') then
+        Stage := I;
+    if (Stage >= 0) then
+    begin
+      Theme := Stage;
+      IniFile.DeleteKey('Themes', 'Skin');
+    end;
+  end;
 
   // Skin
   Skin.onThemeChange;
@@ -2271,6 +2290,7 @@ begin
 
     // Theme
     IniFile.WriteString('Themes', 'Theme', ITheme[Theme]);
+    IniFile.WriteString('Themes', 'StageIntroduced', 'On');
 
     // Skin
     IniFile.WriteString('Themes', 'Skin', ISkin[SkinNo]);
