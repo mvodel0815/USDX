@@ -411,9 +411,34 @@ task_dav1d() {
 	rm -Rf build
 }
 
+task_nv_codec_headers() {
+	start_build nv-codec-headers || return 0
+	make PREFIX="$PREFIX" install
+}
+
+# only needed to build libva, the AppImage uses the system's libdrm (see scan_libs.py)
+task_libdrm() {
+	start_build libdrm || return 0
+	CC="$CC" CXX="$CXX" meson setup --prefix "$PREFIX" --libdir=lib -Dauto_features=disabled -Dtests=false build
+	ninja -C build $makearg
+	ninja -C build install
+	rm -Rf build
+}
+
+# DRM backend only (FFmpeg is built without X11). It loads the VA-API driver
+# from the system, searched in the folders Debian/Ubuntu, Fedora/openSUSE and Arch use.
+# gcc 4.9 defaults to C89.
+task_libva() {
+	start_build libva || return 0
+	PKG_CONFIG_PATH="$PKG_CONFIG_PATH" CC="$CC" CXX="$CXX" meson setup --prefix "$PREFIX" --libdir=lib -Dc_std=gnu99 -Dwith_x11=no -Dwith_glx=no -Dwith_wayland=no \
+		-Ddriverdir="/usr/lib/$ARCH-linux-gnu/dri:/usr/lib64/dri:/usr/lib/dri" build
+	ninja -C build $makearg
+	ninja -C build install
+	rm -Rf build
+}
+
 task_ffmpeg() {
 	start_build ffmpeg FFmpeg || return 0
-	# disable vaapi until it can be tested
 	# disable libdrm, currently only useful on devices that can use Rockchip MPP codecs
 	PKG_CONFIG_PATH="$PKG_CONFIG_PATH" \
 	./configure --prefix="$PREFIX" \
@@ -442,7 +467,8 @@ task_ffmpeg() {
 		--disable-protocols \
 		--disable-lzma \
 		--disable-bzlib \
-		--disable-vaapi \
+		--enable-vaapi \
+		--enable-ffnvcodec \
 		--disable-vdpau
 	make $makearg
 	make install
@@ -550,7 +576,7 @@ task_usdx() {
 	start_build ../../.. UltraStar Deluxe
 	local OUTPUT="$root/build/$ARCH"
 	bash ./autogen.sh
-	./configure --prefix=/usr PKG_CONFIG_PATH="$PKG_CONFIG_PATH" CMAKE_PREFIX_PATH="$CMAKE_PREFIX_PATH" CC="$CC" CXX="$CXX" --enable-debug --without-portaudio --with-libprojectM
+	./configure --prefix=/usr PKG_CONFIG_PATH="$PKG_CONFIG_PATH" CMAKE_PREFIX_PATH="$CMAKE_PREFIX_PATH" CC="$CC" CXX="$CXX" --enable-debug --with-portaudio --with-libprojectM
 	sleep 1
 	make LDFLAGS="-O2 --sort-common --as-needed -z relro" INSTALL_DATADIR="../share/ultrastardx"
 	rm -rf "$OUTPUT"
@@ -631,6 +657,8 @@ if [ "$1" == "all_deps" ]; then
 
 	task_sqlite
 	echo
+	task_portaudio
+	echo
 	task_portmidi
 	echo
 
@@ -638,6 +666,12 @@ if [ "$1" == "all_deps" ]; then
 	echo
 
 	task_dav1d
+	echo
+	task_nv_codec_headers
+	echo
+	task_libdrm
+	echo
+	task_libva
 	echo
 	task_ffmpeg
 

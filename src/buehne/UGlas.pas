@@ -89,6 +89,7 @@ type
       fOrt: array[TProg, TUni] of GLint;
       fAktiv: integer;
       fAbzug, fWeiss: GLuint;
+      fVideoTex, fVideoFBO: GLuint;
       fAbW, fAbH: integer;
       fMisch, fTiefe: boolean;
       fInnen: integer;
@@ -135,6 +136,9 @@ type
       procedure Flaeche(const M: TMat; W, H, R: single; const T: TTon; A: single = 1);
       procedure Bild(Tex: GLuint; const M: TMat; W, H, R: single; const St: TStil; Vormultiplizieren: boolean = true);
       procedure Roehre(const M: TMat; W, H: single; const St: TStil);
+      {* Videobild als gewöhnliche Textur; Videos liegen in YUV vor und brauchen den Shader des Renderers.
+         Das Bild steht darin auf dem Kopf (V von 1 nach 0). *}
+      function VideoBild(T: TTexture): GLuint;
 
       {* Text auf der Grundlinie Y; Aus: 0 links, 0.5 mittig, 1 rechts. Ergebnis: Breite *}
       function Text(const T: UTF8String; const M: TMat; X, Y, G: single; Fett: boolean; Aus: single; const Ton: TTon; A: single = 1): single;
@@ -492,6 +496,11 @@ begin
   glDeleteVertexArrays(1, @fVAO); glDeleteVertexArrays(1, @fTextVAO); glDeleteVertexArrays(1, @fFunkenVAO);
   glDeleteBuffers(1, @fVBO); glDeleteBuffers(1, @fTextVBO); glDeleteBuffers(1, @fFunkenVBO);
   glDeleteTextures(1, @fAbzug); glDeleteTextures(1, @fWeiss); glDeleteTextures(1, @fAtlas);
+  if fVideoTex <> 0 then
+  begin
+    glDeleteTextures(1, @fVideoTex);
+    glDeleteFramebuffers(1, @fVideoFBO);
+  end;
   for I := 0 to 1 do
     for J := 0 to High(fGesicht[I]) do
       FT_Done_Face(fGesicht[I][J]);
@@ -755,6 +764,50 @@ begin
   glUniform1f(fOrt[pBild, uVorm], Ord(Vormultiplizieren));
   Zeichne(pBild, M, W, H);
   Ende;
+end;
+
+function TGlas.VideoBild(T: TTexture): GLuint;
+const
+  B = 640;
+  H = 640;
+var
+  Feld: array[0..3] of GLint;
+  Vorher: GLint;
+  Schere: boolean;
+begin
+  Result := 0;
+  if not Assigned(T) then
+    Exit;
+  if fVideoTex = 0 then
+  begin
+    glGenTextures(1, @fVideoTex);
+    glBindTexture(GL_TEXTURE_2D, fVideoTex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, B, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, nil);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glGenFramebuffers(1, @fVideoFBO);
+  end;
+  glGetIntegerv(GL_VIEWPORT, @Feld[0]);
+  glGetIntegerv(GL_FRAMEBUFFER_BINDING, @Vorher);
+  Schere := Renderer.ScissorTest;
+  Renderer.ScissorTest := false;
+  glBindFramebuffer(GL_FRAMEBUFFER, fVideoFBO);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fVideoTex, 0);
+  if glCheckFramebufferStatus(GL_FRAMEBUFFER) = GL_FRAMEBUFFER_COMPLETE then
+  begin
+    glViewport(0, 0, B, H);
+    glDisable(GL_DEPTH_TEST);
+    T.X := 0; T.Y := 0; T.Z := 0; T.W := 800; T.H := 600; T.Alpha := 1;
+    Renderer.DrawTexture(T);
+    if Renderer.DepthTest then
+      glEnable(GL_DEPTH_TEST);
+    Result := fVideoTex;
+  end;
+  glBindFramebuffer(GL_FRAMEBUFFER, Vorher);
+  glViewport(Feld[0], Feld[1], Feld[2], Feld[3]);
+  Renderer.ScissorTest := Schere;
 end;
 
 procedure TGlas.Roehre(const M: TMat; W, H: single; const St: TStil);

@@ -154,6 +154,8 @@ type
 
       procedure GetFrame(Time: Extended);
       procedure Draw();
+      function HasFrame(): boolean;
+      procedure DiscardFrame();
   end;
 
 procedure PresetChangeRequested(name: PAnsiChar; user_data: pointer); cdecl;
@@ -577,6 +579,15 @@ end;
  * TODO: this is not used yet. Data is directly drawn on GetFrame().
  *}
 procedure TVideo_ProjectM.Draw();
+begin
+end;
+
+function TVideo_ProjectM.HasFrame(): boolean;
+begin
+  Result := true;
+end;
+
+procedure TVideo_ProjectM.DiscardFrame();
 begin
 end;
 

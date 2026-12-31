@@ -52,7 +52,7 @@ type
       fFarbe: TTon;
       fFarbTex: array of record Tex: cardinal; Ton: TTon; end;
       function FarbeVon(T: TTexture): TTon;
-      procedure Cover(const Basis: TMat; const P: TRingPlatz; Spiegel: boolean; E: single; Video: TTexture; VideoDeck: single);
+      procedure Cover(const Basis: TMat; const P: TRingPlatz; Spiegel: boolean; E: single; VideoTex: cardinal; Seiten, VideoDeck: single);
     public
       constructor Create;
       procedure Draw(var Ring: TRing; Lage: single; const Info: TLiedInfo; Video: TTexture; VideoDeck: single);
@@ -146,14 +146,13 @@ begin
   Y := (RING_BODEN * F + 540) / RY - H;
 end;
 
-procedure TBuehneLieder.Cover(const Basis: TMat; const P: TRingPlatz; Spiegel: boolean; E: single; Video: TTexture; VideoDeck: single);
+procedure TBuehneLieder.Cover(const Basis: TMat; const P: TRingPlatz; Spiegel: boolean; E: single; VideoTex: cardinal; Seiten, VideoDeck: single);
 var
   X, Z, N, G, D, W, Dreh, A, F: single;
   M, Q: TMat;
   St: TStil;
   I: integer;
   Kante, Weiss2: TTon;
-  Seiten: single;
 begin
   RingLage(P.Pos, X, Z, N, G, D);
   A := E * P.Deck;
@@ -208,23 +207,22 @@ begin
   else
     Glas.Flaeche(M, W, W, 26, TonMal(Buehne.Skin.Akzent, 0.3 * D), A);
 
-  if (TexHandle(Video) <> 0) and (VideoDeck > 0.01) and (Abs(P.Pos) < 0.5) then
+  if (VideoTex <> 0) and (VideoDeck > 0.01) and (Abs(P.Pos) < 0.5) then
   begin
     // Videovorschau quadratisch aus der Bildmitte, blendet über das Cover
-    Seiten := Max(0.2, Video.W / Max(1, Video.H));
-    St.U1 := 0; St.U2 := Video.TexX2; St.V1 := 0; St.V2 := Video.TexY2;
+    St.U1 := 0; St.U2 := 1; St.V1 := 1; St.V2 := 0;
     if Seiten > 1 then
     begin
-      F := Video.TexX2 * (1 - 1 / Seiten) / 2;
-      St.U1 := F; St.U2 := Video.TexX2 - F;
+      F := (1 - 1 / Seiten) / 2;
+      St.U1 := F; St.U2 := 1 - F;
     end
     else
     begin
-      F := Video.TexY2 * (1 - Seiten) / 2;
-      St.V1 := F; St.V2 := Video.TexY2 - F;
+      F := (1 - Seiten) / 2;
+      St.V1 := 1 - F; St.V2 := F;
     end;
     St.A := A * Klem(VideoDeck);
-    Glas.Bild(Video.Handle, Ver(M, 0, 0, 0.5), W, W, 26, St, false);
+    Glas.Bild(VideoTex, Ver(M, 0, 0, 0.5), W, W, 26, St, false);
   end;
 end;
 
@@ -236,8 +234,16 @@ var
   Basis, M, T: TMat;
   St: TStil;
   Farbe: TTon;
+  VideoTex: cardinal;
+  Seiten: single;
 begin
   Buehne.Seit(Self);
+  VideoTex := 0; Seiten := 1;
+  if Assigned(Video) and (VideoDeck > 0.01) then
+  begin
+    Seiten := Max(0.2, Video.W / Max(1, Video.H));
+    VideoTex := Glas.VideoBild(Video);
+  end;
   Glas.Beginne;
   // Geschwindigkeit des Rings lässt die Cover kippen und nachschwingen; Sprung am Listenende übergehen
   V := (Lage - fLetzteLage) / Max(Glas.Dt, 0.001);
@@ -289,7 +295,7 @@ begin
     if Durchgang = 0 then begin Basis := Spiegelung(RING_BODEN); Glas.Spiegel := 0.42; end
     else begin Basis := Ein; Glas.Spiegel := 0; end;
     for I := 0 to High(Ring) do
-      Cover(Basis, Ring[I], Durchgang = 0, E, Video, VideoDeck);
+      Cover(Basis, Ring[I], Durchgang = 0, E, VideoTex, Seiten, VideoDeck);
   end;
   Glas.Spiegel := 0;
   Glas.FunkenMalen;

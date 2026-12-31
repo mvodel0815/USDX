@@ -74,6 +74,12 @@ type
       // IAudioInput
       function InitializeRecord(ScanMode: TAudioInputScanMode): boolean;
       function FinalizeRecord: boolean;
+      // no selectable backend: only used when no real audio input works
+      function GetBackendIds(): TAudioInputBackendIds;
+      function SelectBackend(const Id: UTF8String): boolean;
+      function GetLastError(): UTF8String;
+      function GetFoundDeviceCount(): integer;
+      function BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean;
       procedure CaptureStart;
       procedure CaptureStop;
       procedure GetFFTData(var data: TFFTData);
@@ -86,6 +92,7 @@ type
       function FinalizePlayback: boolean;
 
       function GetOutputDeviceList(): TAudioOutputDeviceList;
+      procedure CheckOutputDevice;
       procedure FadeIn(Time: real; TargetVolume: single);
       procedure Fade(Time: real; TargetVolume: single);
       procedure SetAppVolume(Volume: single);
@@ -157,6 +164,8 @@ type
 
       procedure GetFrame(Time: Extended);
       procedure Draw();
+      function HasFrame(): boolean;
+      procedure DiscardFrame();
 
       property Screen: integer read GetScreen;
       property Width: double read GetWidth write SetWidth;
@@ -263,6 +272,32 @@ begin
   Result := true;
 end;
 
+function TAudio_Dummy.GetBackendIds(): TAudioInputBackendIds;
+begin
+  Result := nil;
+end;
+
+function TAudio_Dummy.SelectBackend(const Id: UTF8String): boolean;
+begin
+  Result := false;
+end;
+
+function TAudio_Dummy.GetLastError(): UTF8String;
+begin
+  Result := '';
+end;
+
+function TAudio_Dummy.GetFoundDeviceCount(): integer;
+begin
+  Result := 0;
+end;
+
+function TAudio_Dummy.BackendKnownUnavailable(const Id: UTF8String; out Reason: UTF8String): boolean;
+begin
+  Reason := '';
+  Result := false;
+end;
+
 procedure TAudio_Dummy.CaptureStart;
 begin
 end;
@@ -303,6 +338,10 @@ end;
 function TAudio_Dummy.GetOutputDeviceList(): TAudioOutputDeviceList;
 begin
   Result := DummyOutputDeviceList;
+end;
+
+procedure TAudio_Dummy.CheckOutputDevice;
+begin
 end;
 
 procedure TAudio_Dummy.SetAppVolume(Volume: single);
@@ -533,6 +572,15 @@ begin
 end;
 
 procedure TVideo_Dummy.Draw();
+begin
+end;
+
+function TVideo_Dummy.HasFrame(): boolean;
+begin
+  Result := false;
+end;
+
+procedure TVideo_Dummy.DiscardFrame();
 begin
 end;
 
