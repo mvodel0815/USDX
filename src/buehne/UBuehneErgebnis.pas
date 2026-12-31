@@ -128,6 +128,9 @@ begin
   St.Fase := 34; St.Brech := 130; St.Lod := 4.8; St.Hell := IfThen(Sieger, 1.25, 1); St.Deck := 0.26; St.Ton := TonMal(Farbe, 0.62, 0.04);
   St.Glanz := 0.55; St.Schein := Lauf; St.A := A;
   Glas.Platte(M, B, H, 52, St);
+  // hinter dem Sieger leuchtet es golden: dunkle Einlage, damit Punkte und Text lesbar bleiben
+  if Sieger then
+    Glas.Flaeche(Ver(M, 0, 0, 6), B - 48, H - 48, 34, DUNKEL, 0.5 * A);
 
   O := -H / 2;
   K := IfThen(Sieger, 140, 124);

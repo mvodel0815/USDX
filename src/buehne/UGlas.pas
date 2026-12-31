@@ -864,12 +864,14 @@ end;
 procedure TGlas.LeereAtlas;
 var
   I: integer;
+  Leer: array of byte;
 begin
   for I := 0 to High(fTafel) do
     fTafel[I].Belegt := false;
   fAX := 1; fAY := 1; fAZ := 0;
   glBindTexture(GL_TEXTURE_2D, fAtlas);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, fAtlasG, fAtlasG, 0, GL_RED, GL_UNSIGNED_BYTE, nil);
+  SetLength(Leer, fAtlasG * fAtlasG);  // mit Nullen gefüllt, sonst wäre der Inhalt zufällig
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, fAtlasG, fAtlasG, 0, GL_RED, GL_UNSIGNED_BYTE, @Leer[0]);
 end;
 
 function TGlas.HoleGlyphe(Schnitt, Groesse: integer; Code: cardinal): integer;
@@ -1206,31 +1208,34 @@ const
   EY: array[0..5] of single = (0, 0, 1, 0, 1, 1);
 var
   I, J, N: integer;
-  T, H, R: single;
+  Anteil, Staerke, Radius: single;
+  F: TFunke;
 begin
   if FunkenZahl = 0 then
     Exit;
   N := 0;
   for I := 0 to FunkenZahl - 1 do
-    with Funken[I] do
+  begin
+    // kein "with": Die Felder heißen teils wie Rechengrößen. Früher wuchs dadurch die gespeicherte
+    // Größe R mit jedem Bild, bis die Lichtpunkte den ganzen Schirm überdeckten.
+    F := Funken[I];
+    Anteil := Klem(F.Alt / F.L);
+    Staerke := Min(1, Anteil * 9) * Power(1 - Anteil, 1.3) * F.A;
+    if F.Blink <> 0 then
+      Staerke := Staerke * (0.45 + 0.55 * Sin(F.Alt * F.Blink + F.X));
+    Radius := F.R * (1.15 - 0.45 * Anteil);
+    Staerke := Max(0, Staerke) * Deckung;
+    if (F.Schirm <> 0) and (Schirm <> 0) and (F.Schirm <> Schirm) then
+      Staerke := 0;
+    for J := 0 to 5 do
     begin
-      T := Klem(Alt / L);
-      H := Min(1, T * 9) * Power(1 - T, 1.3) * A;
-      if Blink <> 0 then
-        H := H * (0.45 + 0.55 * Sin(Alt * Blink + X));
-      R := Funken[I].R * (1.15 - 0.45 * T);
-      H := Max(0, H) * Deckung;
-      if (Funken[I].Schirm <> 0) and (Self.Schirm <> 0) and (Funken[I].Schirm <> Self.Schirm) then
-        H := 0;
-      for J := 0 to 5 do
-      begin
-        fFunkenPuffer[N] := EX[J]; fFunkenPuffer[N + 1] := EY[J];
-        fFunkenPuffer[N + 2] := X; fFunkenPuffer[N + 3] := Y; fFunkenPuffer[N + 4] := Z; fFunkenPuffer[N + 5] := R;
-        fFunkenPuffer[N + 6] := Ton.R; fFunkenPuffer[N + 7] := Ton.G; fFunkenPuffer[N + 8] := Ton.B; fFunkenPuffer[N + 9] := H;
-        fFunkenPuffer[N + 10] := Stern; fFunkenPuffer[N + 11] := Rot; fFunkenPuffer[N + 12] := 0; fFunkenPuffer[N + 13] := 0;
-        Inc(N, FUNKE_WERTE);
-      end;
+      fFunkenPuffer[N] := EX[J]; fFunkenPuffer[N + 1] := EY[J];
+      fFunkenPuffer[N + 2] := F.X; fFunkenPuffer[N + 3] := F.Y; fFunkenPuffer[N + 4] := F.Z; fFunkenPuffer[N + 5] := Radius;
+      fFunkenPuffer[N + 6] := F.Ton.R; fFunkenPuffer[N + 7] := F.Ton.G; fFunkenPuffer[N + 8] := F.Ton.B; fFunkenPuffer[N + 9] := Staerke;
+      fFunkenPuffer[N + 10] := F.Stern; fFunkenPuffer[N + 11] := F.Rot; fFunkenPuffer[N + 12] := 0; fFunkenPuffer[N + 13] := 0;
+      Inc(N, FUNKE_WERTE);
     end;
+  end;
   Beginne;
   Nimm(pFunken);
   glBindVertexArray(fFunkenVAO);
