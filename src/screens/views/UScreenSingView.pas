@@ -50,6 +50,9 @@ uses
   USingScores,
   USongs,
   UThemes,
+  UMaterial,
+  UPaint,
+  UStage,
   UTime,
   USkins;
 
@@ -235,6 +238,23 @@ uses
   UScreenSingController,
   UWebcam,
   UWebSDK;
+
+{ Cover, Titel und Interpret ueber den Notenbahnen, wenn dort nichts anderes steht }
+procedure DrawSongTitle;
+var
+  Tex: TTexture;
+begin
+  if (ScreenSong.Mode = smMedley) or (CurrentSong = nil) or (PlayersPlay in [3, 6]) or
+     (CurrentSong.isDuet and (PlayersPlay > 1)) or ((PlayersPlay = 4) and (Screens = 1)) then
+    Exit;
+  PaintBegin;
+  Tex := Stage.SongCover;
+  if (Tex <> nil) and not Tex.IsEmpty then
+    Picture(Tex, 18, 14, Square(62), 62, INK_WHITE, 9);
+  Write(76, 20, 28, 0, CurrentSong.Title, INK_WHITE, 1, true, 560);
+  Write(76, 50, 19, 0, CurrentSong.Artist, INK_SAND, 1, false, 560);
+  PaintEnd;
+end;
 
 const
   MAX_MESSAGE = 3;
@@ -715,6 +735,15 @@ begin
   if (not ScreenSing.fShowVisualization) or (ScreenSing.fShowBackground) then
     SingDrawBackground;
 
+  if MaterialsActive then
+  begin
+    Stage.TakeColors(Stage.SongCover);
+    // ohne Bild und ohne Video gehoert der Hintergrund ganz der Buehne
+    if ((ScreenSing.Tex_Background = nil) or ScreenSing.Tex_Background.IsEmpty) and (not Assigned(ScreenSing.fCurrentVideo)) and (not ScreenSing.fShowWebCam) and
+       (not ScreenSing.fShowVisualization) then
+      Stage.Draw(0);
+  end;
+
   if (ScreenSing.fShowWebCam) then
     SingDrawWebCamFrame;
 
@@ -888,6 +917,21 @@ begin
 
     ScreenSing.fCurrentVideo.SetScreen(ScreenAct);
     ScreenSing.fCurrentVideo.Draw;
+  end;
+
+  if MaterialsActive then
+  begin
+    if ((ScreenSing.Tex_Background <> nil) and not ScreenSing.Tex_Background.IsEmpty) or Assigned(ScreenSing.fCurrentVideo) or ScreenSing.fShowWebCam or
+       ScreenSing.fShowVisualization then
+    begin
+      Renderer.DepthTest := false;
+      Renderer.DrawQuad(0, 0, 0, RenderW, RenderH, 0, 0, 0, 0.16);
+      Renderer.DepthTest := true;
+      Stage.DrawLight;
+    end;
+    Renderer.CaptureBackdrop;
+    SingDrawLanes;
+    DrawSongTitle;
   end;
 
   // draw static menu (FG)

@@ -138,6 +138,10 @@ type
       NameTemplate:   array[0..(IMaxPlayerCount-1)] of UTF8String;
       // avatar (MD5) that belongs to a name template
       NameTemplateAvatar: array[0..(IMaxPlayerCount-1)] of UTF8String;
+      // weitere Spieler der Spielerliste ab Platz 13 (ohne F-Taste), Abschnitt [PlayerList]
+      MorePlayers: array of record
+        Name, Avatar: UTF8String;
+      end;
 
       // Filename of the opened iniFile
       Filename:       IPath;
@@ -1552,6 +1556,15 @@ begin
     NameTemplate[I] := IniFile.ReadString('NameTemplate', 'Name'+IntToStr(I+1), 'Template'+IntToStr(I+1));
     NameTemplateAvatar[I] := IniFile.ReadString('NameTemplateAvatar', 'Name'+IntToStr(I+1), '');
   end;
+  SetLength(MorePlayers, 0);
+  I := 13;
+  while IniFile.ReadString('PlayerList', 'Name'+IntToStr(I), '') <> '' do
+  begin
+    SetLength(MorePlayers, Length(MorePlayers) + 1);
+    MorePlayers[High(MorePlayers)].Name := IniFile.ReadString('PlayerList', 'Name'+IntToStr(I), '');
+    MorePlayers[High(MorePlayers)].Avatar := IniFile.ReadString('PlayerList', 'Avatar'+IntToStr(I), '');
+    Inc(I);
+  end;
 
   // Players
   Players := ReadArrayIndex(IPlayers, IniFile, 'Game', 'Players', 0);
@@ -2288,6 +2301,19 @@ begin
     begin
       IniFile.WriteString('NameTemplate', 'Name' + IntToStr(I+1), NameTemplate[I]);
       IniFile.WriteString('NameTemplateAvatar', 'Name' + IntToStr(I+1), NameTemplateAvatar[I]);
+    end;
+    for I := 0 to High(MorePlayers) do
+    begin
+      IniFile.WriteString('PlayerList', 'Name' + IntToStr(I+13), MorePlayers[I].Name);
+      IniFile.WriteString('PlayerList', 'Avatar' + IntToStr(I+13), MorePlayers[I].Avatar);
+    end;
+    // Reste geloeschter Spieler
+    I := Length(MorePlayers) + 13;
+    while IniFile.ValueExists('PlayerList', 'Name' + IntToStr(I)) do
+    begin
+      IniFile.DeleteKey('PlayerList', 'Name' + IntToStr(I));
+      IniFile.DeleteKey('PlayerList', 'Avatar' + IntToStr(I));
+      Inc(I);
     end;
   finally
     IniFile.Free;

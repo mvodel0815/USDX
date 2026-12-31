@@ -100,6 +100,7 @@ uses
   Math,
   UCommon,
   UMain,
+  UMaterial,
   UPathUtils;
 
 const
@@ -361,8 +362,21 @@ begin
   Result := Fonts[CurrentFont.FontFamily][CurrentFont.FontStyle].Font.Height;
 end;
 
+{ Die neue Oberflaeche ersetzt die Standardschrift durch ihre eigene }
+function Family(FontFamily: integer): integer;
+var
+  I: integer;
+begin
+  Result := FontFamily;
+  if MaterialsActive and (FontFamily = 0) then
+    for I := 1 to High(FontFamilyNames) do
+      if FontFamilyNames[I] = 'Barlow' then
+        Result := I;
+end;
+
 procedure SetFontFamily(FontFamily: integer);
 begin
+  FontFamily := Family(FontFamily);
   CurrentFont.FontFamily := FontFamily;
 end;
 

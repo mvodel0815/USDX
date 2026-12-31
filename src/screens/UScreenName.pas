@@ -34,6 +34,7 @@ interface
 {$I switches.inc}
 
 uses
+  UCommon,
   UAvatars,
   UDisplay,
   UFiles,
@@ -45,6 +46,8 @@ uses
   UScreenSingController,
   UScreenHighScores,
   UThemes,
+  UPath,
+  URenderer,
   SysUtils,
   sdl2,
   md5;
@@ -59,6 +62,12 @@ const
   HANDY_HINT_Y  = 8;
 
 type
+  TNameMode = (nmCards, nmFaces, nmCamera, nmEdit);
+  TNameHit = record
+    K, I: integer;
+    X1, Y1, X2, Y2: single;
+  end;
+
   TScreenName = class(TMenu)
     private
       PlayersCount:  cardinal;
@@ -106,6 +115,79 @@ type
       procedure RefreshTemplates;
       procedure DrawBuehne;
 
+    private // neue Ansicht, siehe UScreenName_Modern.inc
+      Mode:       TNameMode;
+      Row, Col:   integer;
+      FreshName:  boolean;
+      FaceSel:    integer;
+      ShowTick:   cardinal;
+      CameraTick: cardinal;
+      ShotTick:   cardinal;
+      FlashTick:  cardinal;
+      ShotDone:   boolean;
+      ShotData:   array of byte;
+      ShotW, ShotH, ShotStride: integer;
+      Hits:       array of TNameHit;
+      Lift, CardX: array [0..UIni.IMaxPlayerCount-1] of single;
+      ActLit:     array [0..5] of single;
+      FavLit:     array of single;
+      FavFirst:   integer;   // erster sichtbarer Platz der Spielerliste
+      FavShift:   single;    // dasselbe, gleitend
+      FavHover:   integer;   // Platz unter der Maus, -1 = keiner
+
+      // Spieler anlegen und bearbeiten
+      Editing:    boolean;
+      EditIndex:  integer;   // Platz in der Spielerliste, -1 = neuer Spieler
+      EditPlace:  integer;   // gewuenschter Platz, 0..11 = F1..F12
+      EditAvatar: integer;
+      EditFocus:  integer;
+      EditSure:   boolean;
+      EditName:   UTF8String;
+      EditLit:    array [0..6] of single;
+
+
+      function FaceTexture(Avatar: integer): TTexture;
+      procedure Hit(Kind, Index: integer; X, Y, W, H: single);
+      procedure ModernShow;
+      procedure SetRow(NewRow: integer);
+      procedure SetFace(Avatar: integer);
+      procedure Celebrate(Index: integer);
+      procedure AddFace(const FileName: IPath);
+      procedure OpenCamera;
+      procedure CloseCamera;
+      procedure DoAction(Action: integer);
+      procedure UseTemplate(Index: integer);
+
+      // Spielerliste: Platz 0..11 sind die Vorlagen F1..F12, dahinter beliebig viele
+      function BookCount: integer;
+      function BookName(Index: integer): UTF8String;
+      function BookAvatar(Index: integer): integer;
+      function BookFind(const Name: UTF8String): integer;
+      procedure BookSet(Index: integer; const Name, Avatar: UTF8String);
+      function BookFree: integer;
+      function WhoName: UTF8String;
+      function WhoColor: TRGB;
+      procedure Focus;
+      procedure OpenEdit(Index, Place: integer);
+      procedure CloseEdit;
+      procedure SaveEdit;
+      procedure DeleteEdit;
+      procedure EditKey(PressedKey: cardinal; CharCode: UCS4Char);
+      procedure DrawEdit;
+      function ModernKey(PressedKey: cardinal; CharCode: UCS4Char): boolean;
+      function ModernMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean;
+      procedure DrawCards(Age: single);
+      procedure DrawActions(Age: single);
+      procedure DrawFavorites(Age: single);
+      procedure DrawFaces;
+      procedure DrawCamera;
+      function DrawModern: boolean;
+
+    public
+      procedure TakeFile(const FileName: IPath);
+      { Gesicht eines Spielers aus der Spielerliste, nil wenn unbekannt }
+      function FaceOf(const Name: UTF8String): TTexture;
+
     public
       Goto_SingScreen: boolean; //If true then next Screen in SingScreen
       
@@ -150,7 +232,6 @@ uses
   UBuehne,
   UGlas,
 
-  UCommon,
   UGraphic,
   UHandyAnzeige,
   UHandyMikro,
@@ -159,13 +240,18 @@ uses
   ULog,
   UMain,
   UMenuButton,
-  UPath,
-  URenderer,
+  UMaterial,
+  UPaint,
+  UPhoto,
+  UStage,
+  UWebcam,
   USkins,
   USongs,
   UTime,
   UUnicodeUtils,
   Math;
+
+{$I UScreenName_Modern.inc}
 
 function TScreenName.ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean;
 var
@@ -173,6 +259,14 @@ var
   Btn: integer;
 begin
   Result := true;
+
+  if MaterialsActive then
+  begin
+    X := Round((X / (ScreenW / Screens)) * RenderW);
+    if (X > RenderW) then
+      X := X - RenderW;
+    Exit(ModernMouse(MouseButton, BtnDown, X, Round((Y / ScreenH) * RenderH)));
+  end;
 
   inherited ParseMouse(MouseButton, BtnDown, X, Y);
   SetTextInput(Button[PlayerName].Selected);
@@ -314,10 +408,17 @@ begin
   if (PressedDown) then
   begin // Key Down
 
+    if MaterialsActive then
+    begin
+      if ModernKey(PressedKey, CharCode) then
+        Exit;
+      Interaction := 0;
+    end;
+
     SDL_ModState := SDL_GetModState and (KMOD_LSHIFT + KMOD_RSHIFT
     + KMOD_LCTRL + KMOD_RCTRL + KMOD_LALT  + KMOD_RALT);
 
-    if (not Button[PlayerName].Selected) then
+    if (not Button[PlayerName].Selected) and not MaterialsActive then
     begin
       // check normal keys
       case PressedKey of
@@ -403,6 +504,10 @@ begin
             for J := 1 to UIni.IPlayersVals[CountIndex] do
               if (Ini.Name[J-1] <> '') and (Ini.NameTemplate[I] = Ini.Name[J-1]) then
                 Ini.NameTemplateAvatar[I] := Ini.PlayerAvatar[J-1];
+          for I := 0 to High(Ini.MorePlayers) do
+            for J := 1 to UIni.IPlayersVals[CountIndex] do
+              if (Ini.Name[J-1] <> '') and (Ini.MorePlayers[I].Name = Ini.Name[J-1]) then
+                Ini.MorePlayers[I].Avatar := Ini.PlayerAvatar[J-1];
           Ini.SaveNameTemplates;
           HandyMikro.ListenAendern;
 
@@ -888,26 +993,24 @@ begin
 end;
 
 // sets up Player and the avatar textures from the player settings in Ini
-// Puts name and avatar of a template on the current player and goes on to the next one,
-// so F2, F1, Return is enough for a duet. The color stays with the position (= microphone).
+// Puts name and avatar of a template on the current player. The color stays with
+// the position (= microphone), the other players are left alone.
 procedure TScreenName.ApplyTemplate(Index: integer);
 var
   I, Count, OldAvatar, NewAvatar: integer;
   OldName: UTF8String;
 begin
-  if (Ini.NameTemplate[Index] = '') then
+  if (BookName(Index) = '') then
     Exit;
 
   Count     := UIni.IPlayersVals[CountIndex];
   OldName   := PlayerNames[PlayerIndex];
   OldAvatar := PlayerAvatars[PlayerIndex];
-  NewAvatar := GetArrayIndex(AvatarsMD5, Ini.NameTemplateAvatar[Index]);
-  if (NewAvatar < 0) then
-    NewAvatar := 0;
+  NewAvatar := BookAvatar(Index);
 
   // already chosen for someone else: both change places
   for I := 0 to Count-1 do
-    if (I <> PlayerIndex) and (PlayerNames[I] = Ini.NameTemplate[Index]) then
+    if (I <> PlayerIndex) and (PlayerNames[I] = BookName(Index)) then
     begin
       NewAvatar        := PlayerAvatars[I];
       PlayerNames[I]   := OldName;
@@ -917,13 +1020,10 @@ begin
       break;
     end;
 
-  PlayerNames[PlayerIndex]   := Ini.NameTemplate[Index];
+  PlayerNames[PlayerIndex]   := BookName(Index);
   PlayerAvatars[PlayerIndex] := NewAvatar;
   Text[PlayerCurrentText[PlayerIndex]].Text := PlayerNames[PlayerIndex];
   SetPlayerAvatar(PlayerIndex);
-
-  if (Count > 1) then
-    PlayerIndex := (PlayerIndex + 1) mod Count;
 
   RefreshProfile();
   AvatarTarget := PlayerAvatars[PlayerIndex];
@@ -1058,6 +1158,8 @@ begin
       AvatarPlayerTextures[I+1].ColG := Col.G;
       AvatarPlayerTextures[I+1].ColB := Col.B;
     end;
+    if MaterialsActive then
+      AvatarPlayerTextures[I+1].Mat := MAT_FACE;
   end;
 end;
 
@@ -1104,6 +1206,9 @@ begin
   isScrolling := false;
 
   Interaction := 0;
+
+  if MaterialsActive then
+    ModernShow;
 
   if not Help.SetHelpID(ID) then
     Log.LogWarn('No Entry for Help-ID ' + ID, 'ScreenName');
@@ -1452,6 +1557,9 @@ var
   dt: real;
   I: integer;
 begin
+  if MaterialsActive then
+    Exit(DrawModern);
+
   //inherited Draw;
   //heres a little Hack, that causes the Statics
   //are Drawn after the Buttons because of some Blending Problems.

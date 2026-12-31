@@ -674,6 +674,8 @@ begin
 
   if Visible then
   begin
+    Texture.Lit := 0.9 * Ord(SelectBool);
+    TextureSBG.Lit := 0.55 * Ord(SelectBool);
     if SelectBool or not Colorized then
     begin
       Renderer.DrawTexture(Texture);

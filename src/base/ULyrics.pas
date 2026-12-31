@@ -149,6 +149,8 @@ type
 implementation
 
 uses
+  UMaterial,
+  UStage,
   SysUtils,
   USkins,
   UText,
@@ -361,6 +363,14 @@ begin
   BallTex.X := XBall - 10;
   BallTex.Y := YBall;
   BallTex.Alpha := Alpha;
+  if MaterialsActive then
+  begin
+    // rund statt gestreckt, mit Lichthof
+    BallTex.H := 22;
+    BallTex.W := 22 * VertexH / VertexW;
+    BallTex.X := XBall - BallTex.W / 2;
+    Stage.Glow(XBall, YBall + 11, 46, 62, 1, 0.55, 0.2, 0.6 * Alpha);
+  end;
   Renderer.DrawTexture(BallTex);
 end;
 

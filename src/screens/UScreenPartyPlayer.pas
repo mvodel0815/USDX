@@ -107,6 +107,7 @@ implementation
 
 uses
   UAvatars,
+  UMaterial,
   UGraphic,
   UHelp,
   UIni,
@@ -204,6 +205,8 @@ begin
     AvatarPlayerTextures[I + 1].ColR := Col.R;
     AvatarPlayerTextures[I + 1].ColG := Col.G;
     AvatarPlayerTextures[I + 1].ColB := Col.B;
+    if MaterialsActive then
+      AvatarPlayerTextures[I + 1].Mat := MAT_FACE;
   end;
 
 

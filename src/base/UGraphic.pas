@@ -311,6 +311,7 @@ function HasWindowState(Flag: integer): boolean;
 procedure OnWindowMoved(x,y: integer);
 procedure OnWindowResized(w,h: integer);
 procedure CalculateScreenMetrics();
+procedure UpdateFontAspect();
 
 
 implementation
@@ -322,6 +323,8 @@ uses
   UBuehne,
   UDisplay,
   UGlas,
+  UFont,
+  UMaterial,
   UCommandLine,
   UMenu,
   UPathUtils,
@@ -976,6 +979,16 @@ begin
   PixelH := RenderH / ScreenH;
   VertexW := ScreenWPerScreen / RenderW;
   VertexH := ScreenH / RenderH;
+  UpdateFontAspect;
+end;
+
+{ Schrift in natuerlicher Breite, sobald das Theme die neuen Oberflaechen nutzt }
+procedure UpdateFontAspect();
+begin
+  if MaterialsActive and (VertexW > 0) then
+    FontAspect := VertexH / VertexW
+  else
+    FontAspect := 1;
 end;
 
 procedure LoadLoadingScreen;

@@ -41,6 +41,7 @@ uses
   UIni;
 
 procedure SingDraw;
+procedure SingDrawLanes;
 procedure SingDrawBackground;
 procedure SingDrawOscilloscopes;
 procedure SingDrawOscilloscope(Position: TThemePosition; NrSound: integer);
@@ -110,8 +111,17 @@ uses
   UScreenSingController,
   UScreenJukebox,
   USong,
-  UWebcam;
+  UWebcam,
+  UMaterial,
+  UPaint,
+  UStage;
 
+function UseMaterials: boolean; inline;
+begin
+  Result := MaterialsActive and Renderer.SupportsMaterials;
+end;
+
+{$I UDraw_Modern.inc}
 
 procedure SingDrawWebCamFrame;
 begin
@@ -552,6 +562,8 @@ end;
 
 procedure SingDrawNoteLinesForPlayer(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
 begin
+  if UseMaterials then
+    Exit; // siehe SingDrawLanes
   if (ScreenSing.Settings.InputVisible) and (Ini.NoteLines = 1) and (ScreenSing.settings.NotesVisible[PlayerIndex]) then
     SingDrawNoteLines(Left, Top, Right, LineSpacing);
 end;
@@ -567,6 +579,11 @@ var
   ColorR, ColorG, ColorB, A: single;
   GoldenStarPos: real;
 begin
+  if UseMaterials then
+  begin
+    ModernNotes(Left, Top, Right, PlayerIndex, LineSpacing);
+    Exit;
+  end;
   Track := GetPlayerTrackIndex(PlayerIndex);
   if (ScreenSing.settings.NotesVisible[PlayerIndex]) then
   begin
@@ -727,6 +744,11 @@ var
   NotesH2:    real;
   Track: integer;
 begin
+  if UseMaterials then
+  begin
+    ModernSung(Left, Top, W, PlayerIndex, LineSpacing);
+    Exit;
+  end;
   if (ScreenSing.Settings.InputVisible) then
   begin
     //Log.LogStatus('Player notes', 'SingDraw');
@@ -877,6 +899,8 @@ var
   Texture:        TTexture;
   Track:          integer;
 begin
+  if UseMaterials then
+    Exit; // das Leuchten gehoert dort zur Note
   if (ScreenSing.settings.NotesVisible[PlayerIndex]) then
   begin
     A := sqrt((1 + sin(AudioPlayback.Position * 3)))/2 + 0.05;

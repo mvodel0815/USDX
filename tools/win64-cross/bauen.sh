@@ -10,6 +10,7 @@ DLL=$(cd "${1:?Ordner der entpackten offiziellen Windows-Portable angeben}" && p
 B=${2:-$S/build/win64-cross}
 F=${FPCSRC:-/usr/share/fpcsrc/3.2.2}
 FPC=${PPC:-/usr/bin/ppcx64}
+rm -rf "$B/obj"   # sonst nimmt der Compiler veraltete Units
 mkdir -p "$B/rtl" "$B/obj"
 B=$(cd "$B" && pwd); U=$B/rtl; R=$F/rtl
 
@@ -39,5 +40,5 @@ for p in rtl-objpas rtl-generics rtl-console rtl-extra fcl-base fcl-xml fcl-json
 done
 cd "$S/src"
 "$FPC" -n -Twin64 -Px86_64 -Si -Sg- -Sc- -v0e -Ciro -gl -Xs- -O2 -OoNOSTACKFRAME -WG "-Fu$U" "${Q[@]}" "-Fi$R/objpas" "-Fi$R/inc" \
-  -Fu. "-FU$B/obj" "-Fl$DLL" "-FE$B" "-o$B/ultrastardx.exe" ultrastardx.dpr
+  -Fu. "-FU$B/obj" "-Fl$DLL" "-FE$B" "-o$B/ultrastardx.exe" ${ZUSATZ:-} ultrastardx.dpr
 ls -l "$B/ultrastardx.exe"

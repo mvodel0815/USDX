@@ -315,6 +315,21 @@ type
 
       procedure SongScore;
 
+    private // Bestenliste der neuen Oberflaeche, siehe UScreenSong_Modern.inc
+      Stats:       TSongStats;
+      StatsShown:  boolean;
+      StatsSong:   integer;
+      StatsTick:   cardinal;
+      StaticPanel: integer;  // grosse Flaeche unter den Covern, -1 = keine
+      procedure LoadStats;
+      procedure DrawAverage(X, Y, W, H, A: single);
+      procedure DrawSinger(Place: integer; CX, CY, D, A: single);
+      procedure DrawStatsWide(X, Y, W, H: single; Places: integer);
+      procedure DrawStatsTall(X, Y, W, H: single);
+      procedure DrawStats;
+
+    public
+
       //Extensions
       procedure DrawExtensions;
 
@@ -359,6 +374,9 @@ uses
   UGraphic,
   UHelp,
   ULog,
+  UMaterial,
+  UStage,
+  UPaint,
   UMain,
   UMenuButton,
   UMenuStatic,
@@ -377,6 +395,8 @@ const
   PREVIEW_DEBOUNCE_MS = 150;
   // Only open video shortly before it will be played
   VIDEO_PREVIEW_DELAY_MS = 1000;
+
+{$I UScreenSong_Modern.inc}
 
 // ***** Public methods ****** //
 function TScreenSong.EnsureMedleyData(SongIndex: integer; MinSource: TMedleySource): boolean;
@@ -1971,6 +1991,13 @@ begin
   inherited Create;
 
   LoadFromTheme(Theme.Song);
+
+  StaticPanel := -1;
+  StatsSong := -1;
+  if MaterialsActive then
+    for I := 0 to High(Statics) do
+      if Statics[I].Texture.W > 700 then
+        StaticPanel := I;
 
   TextArtist := AddText(Theme.Song.TextArtist);
   TextTitle  := AddText(Theme.Song.TextTitle);
@@ -3675,11 +3702,20 @@ begin
   //This should cause no Problems because all Buttons on this screen
   //Has Z Position.
   //Draw BG
+  if MaterialsActive then
+  begin
+    // das Buehnenlicht nimmt die Farben des gewaehlten Covers an
+    if (Interaction >= 0) and (Interaction <= High(Button)) and not Button[Interaction].Texture.IsEmpty then
+      Stage.TakeColors(Button[Interaction].Texture);
+    Statics[StaticActual].Texture.Mat := MAT_COVER;
+  end;
   DrawBG;
 
   // StaticsList
   for I := 0 to High(StaticsList) do
   begin
+    if MaterialsActive and (StaticsList[I].Texture.Mat.Kind = mkPlain) then
+      StaticsList[I].Texture.Mat := MAT_THUMB;
     StaticsList[I].Draw;
   end;
 
@@ -3767,6 +3803,15 @@ begin
         // todo: there's probably a better way to set the selected one
         //  but it's better than every not-yet-selected button being rendered as selected
         Button[I].SetSelect(I = Interaction);
+        if MaterialsActive then
+        begin
+          Button[I].Texture.Mat := MAT_COVER;
+          if (TSongMenuMode(Ini.SongMenu) = smRoulette) and (I <> Interaction) then
+            // seitliche Cover drehen sich in den Raum
+            Button[I].Texture.TiltX := -EnsureRange((Button[I].Texture.X + Button[I].Texture.W / 2 - 400) / 230, -1, 1) * 0.62
+          else
+            Button[I].Texture.TiltX := 0;
+        end;
         Button[I].Draw;
     end;
   end;
@@ -3816,6 +3861,13 @@ begin
   if (CatSongs.Song[Interaction].isDuet) then
     ColorDuetNameSingers();
 
+  // ohne Statistik, etwa bei einem Ordner, reicht eine flache Leiste
+  if (StaticPanel >= 0) and (TSongMenuMode(Ini.SongMenu) = smRoulette) then
+    if StatsShown or MakeMedley or (Mode <> smNormal) then
+      Statics[StaticPanel].Texture.H := 218
+    else
+      Statics[StaticPanel].Texture.H := 72;
+
   // Statics
   for I := 0 to High(Statics) do
     Statics[I].Draw;
@@ -3823,6 +3875,9 @@ begin
   // and texts
   for I := 0 to High(Text) do
     Text[I].Draw;
+
+  if MaterialsActive then
+    DrawStats;
 
   Equalizer.Draw;
 
@@ -4982,6 +5037,11 @@ procedure TScreenSong.SongScore;
     setVisible(elements, true);
   end;
 begin
+  if MaterialsActive then
+  begin
+    LoadStats;
+    Exit;
+  end;
 
   if (CatSongs.Song[Interaction].isDuet) or (RapToFreestyle) or ((Mode <> smNormal) or (Ini.ShowScores = 0) or (CatSongs.Song[Interaction].Edition = '') or ((Ini.ShowScores = 1) and ((Text[TextMaxScore2].Text = '0') and (Text[TextMaxScoreLocal].Text = '0')))) then
   begin
