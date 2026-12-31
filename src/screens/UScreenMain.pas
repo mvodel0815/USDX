@@ -71,6 +71,8 @@ var
 implementation
 
 uses
+  UBuehne,
+  UBuehneMenue,
   UGraphic,
   UHandyAnzeige,
   UHelp,
@@ -88,6 +90,9 @@ function TScreenMain.ParseInput(PressedKey: Cardinal; CharCode: UCS4Char;
   PressedDown: boolean): boolean;
 begin
   Result := true;
+
+  if PressedDown and BuehneAn and Assigned(BuehneMenue) and BuehneMenue.Taste(PressedKey) then
+    Exit;
 
   if (PressedDown) then
   begin // Key Down
@@ -272,7 +277,23 @@ begin
 end;
 
 function TScreenMain.ParseMouse(MouseButton: integer; BtnDown: boolean; X, Y: integer): boolean;
+var
+  Clicked: boolean;
 begin
+  if BuehneAn and Assigned(BuehneMenue) then
+  begin
+    Result := true;
+    if RightMbESC and (MouseButton = SDL_BUTTON_RIGHT) and BtnDown then
+      Result := ParseInput(SDLK_ESCAPE, 0, true)
+    else
+    begin
+      BuehneMenue.Maus(MouseButton, BtnDown, X, Y, Clicked);
+      if Clicked then
+        Result := ParseInput(SDLK_RETURN, 0, true);
+    end;
+    Exit;
+  end;
+
   // default mouse behaviour
   Result := inherited ParseMouse(MouseButton, BtnDown, X, Y);
 end;
@@ -327,8 +348,18 @@ end;
 
 function TScreenMain.Draw: boolean;
 begin
-  Result := inherited Draw;
-  HandyAnzeige.Hinweis(8);
+  if BuehneAn then
+  begin
+    if not Assigned(BuehneMenue) then
+      BuehneMenue := TBuehneMenue.Create;
+    BuehneMenue.Draw;
+    Result := true;
+  end
+  else
+  begin
+    Result := inherited Draw;
+    HandyAnzeige.Hinweis(8);
+  end;
 
   if not ScreenPopupError.Visible then
   begin

@@ -59,11 +59,12 @@ type
 
 implementation
 uses
+  UBuehne,
   UDisplay;
 
 procedure TStatic.Draw;
 begin
-  if Visible then
+  if Visible and not (BuehneAn and Buehne.MalStatisch(Texture)) then
   begin
     Texture.Reflection := Reflection;
     Texture.ReflectionSpacing := ReflectionSpacing;

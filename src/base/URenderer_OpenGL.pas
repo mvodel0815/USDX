@@ -301,6 +301,7 @@ type
       procedure CopyFrameBuffer(X, Y: integer; Width, Height: cardinal); override;
       procedure Release(); override;
       function Clone(): TTexture; overload; override;
+      function Handle(): cardinal; override;
   end;
 
 
@@ -393,6 +394,11 @@ begin
   {$IFDEF DEBUG_MODE}
   TRenderer_OpenGLBase(Renderer).RaiseExceptionIfError;
   {$ENDIF}
+end;
+
+function TTexture_OpenGL.Handle(): cardinal;
+begin
+  Result := TexID;
 end;
 
 function TTexture_OpenGL.Clone(): TTexture;

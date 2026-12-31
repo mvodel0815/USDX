@@ -104,6 +104,7 @@ type
       procedure ApplyTemplate(Index: integer);
       procedure StoreTemplate(Index: integer);
       procedure RefreshTemplates;
+      procedure DrawBuehne;
 
     public
       Goto_SingScreen: boolean; //If true then next Screen in SingScreen
@@ -146,6 +147,8 @@ const
 implementation
 
 uses
+  UBuehne,
+  UGlas,
 
   UCommon,
   UGraphic,
@@ -1249,6 +1252,200 @@ begin
 
 end;
 
+{ stage interface: players as glass cards, avatars on a ring, templates at both sides.
+  The areas for the mouse are set to what is drawn. }
+procedure TScreenName.DrawBuehne;
+const
+  FLOOR_Y = 214;
+var
+  Count, I, J, K, Pass, VS, Avatar: integer;
+  M, Base: TMat;
+  St: TStil;
+  Col: TTon;
+  A, E, X, Y, W, H, D, Z, Turn, Focus: single;
+  Pos: real;
+  Order: array of integer;
+  Tex: TTexture;
+  S: UTF8String;
+  Used: boolean;
+
+  function Units(U, Step: single): single; // stage units -> 800x600 raster
+  begin
+    Result := U / Step;
+  end;
+
+  // file name of a selected but colorized standard avatar
+  procedure Face(T: TTexture; Index: integer; const Mat: TMat; Size, Radius: single; const C: TTon; Alpha, Light: single);
+  var
+    Style: TStil;
+  begin
+    if (Index = 0) or (TexHandle(T) = 0) then
+    begin
+      Style := VOR;
+      Style.A := Alpha; Style.Licht := Light; Style.Kante := 0.8;
+      Style.Ton := TonMisch(C, WEISS, 0.12);
+      Glas.Flaeche(Mat, Size, Size, Radius, TonMal(C, 0.4 * Light), Alpha);
+      if TexHandle(NoAvatarTexture[1]) <> 0 then
+        Glas.Bild(NoAvatarTexture[1].Handle, Mat, Size, Size, Radius, Style);
+    end
+    else
+    begin
+      Style := VOR;
+      Style.A := Alpha; Style.Licht := Light; Style.Kante := 0.8;
+      Glas.Bild(T.Handle, Mat, Size, Size, Radius, Style);
+    end;
+  end;
+
+begin
+  Glas.Beginne;
+  Buehne.Staub;
+  Buehne.Hintergrund(1.5);
+  A := Buehne.E(0, 0.5);
+  Glas.TextIn(Text[0].Text, Ein, -856, -408, 84, 700, true, 0, WEISS, A);
+  if High(Text) > 0 then
+    Glas.TextIn(Text[1].Text, Ein, -856, -356, 36, 700, false, 0, HELLGRAU, A);
+
+  Count := UIni.IPlayersVals[CountIndex];
+
+  // cards of the players
+  W := Min(274, 1712 / Count - 14);
+  for I := 0 to High(PlayerCurrent) do
+  begin
+    if I >= Count then
+      Continue;
+    Col := SpielerTon(Num[I]);
+    E := Buehne.EF(0.08 + I * 0.05, 0.8);
+    X := (I - (Count - 1) / 2) * (W + 14);
+    Y := -226;
+    Used := I = PlayerIndex;
+    Focus := 0;
+    if Used then
+      Focus := IfThen(Button[PlayerSelect].Selected, 1, 0.55);
+    M := DrY(Ver(Ein, X, Y, 26 * Focus - 400 * (1 - E)), (1 - E) * -1);
+    Glas.Schatten(Ver(M, 0, 12, -6), W - 8, 124, 40, 34, 0.55 * A);
+    if Focus > 0 then
+      Glas.Leucht(M, W, 130, 40, 60, 0.75 * Focus * A, Col);
+    St := VOR;
+    St.Fase := 22; St.Brech := 80; St.Lod := 4.6; St.Hell := IfThen(Used, 1.2, 0.85); St.Deck := IfThen(Used, 0.32, 0.20);
+    St.Ton := TonMal(Col, 0.6, 0.04); St.Glanz := 0.4; St.A := A;
+    Glas.Platte(M, W, 130, 40, St);
+    if PlayerAvatars[I] = 0 then
+      Tex := nil
+    else
+      Tex := Button[PlayerAvatarButton[PlayerAvatars[I]]].Texture;
+    if Used then
+      S := Button[PlayerName].Text[0].Text
+    else
+      S := PlayerNames[I];
+    Buehne.Kopf(Tex, Ver(M, 0, 0, 12), -W / 2 + 66, 0, 88, Col, A, S);
+    Glas.TextIn(S, Ver(M, 0, 0, 18), -W / 2 + 126, 2, 34, W - 144, true, 0, WEISS, A);
+    Glas.TextIn('P' + IntToStr(I + 1) + ', ' + IDifficultyTranslated[EnsureRange(PlayerLevel[I], 0, 2)], Ver(M, 0, 0, 14), -W / 2 + 126, 34, 24, W - 144, false, 0, HELLGRAU, A);
+    Statics[PlayerCurrent[I]].Texture.X := Units(X - W / 2 + 960, RX);
+    Statics[PlayerCurrent[I]].Texture.Y := Units(Y - 65 + 540, RY);
+    Statics[PlayerCurrent[I]].Texture.W := Units(W, RX);
+    Statics[PlayerCurrent[I]].Texture.H := Units(130, RY);
+  end;
+
+  // avatars on the ring, the chosen one in front
+  VS := Length(AvatarsList);
+  SetLength(Order, 0);
+  for K := 3 downto 0 do
+    for I := 0 to VS - 1 do
+    begin
+      Pos := I - AvatarCurrent;
+      if Pos < -VS / 2 then Pos := Pos + VS else if Pos > VS / 2 then Pos := Pos - VS;
+      Button[PlayerAvatarButton[I]].Visible := false;
+      if (Abs(Pos) >= K - 0.5) and (Abs(Pos) < K + 0.5) and (Abs(Pos) < 3) then
+      begin
+        SetLength(Order, Length(Order) + 1);
+        Order[High(Order)] := I;
+      end;
+    end;
+  Col := SpielerTon(Num[PlayerIndex]);
+  Focus := IfThen(Button[PlayerAvatar].Selected, 1, 0.45);
+  E := Buehne.E(0.1, 0.7);
+  Glas.Leucht(Ver(Ein, 0, FLOOR_Y - 140, -40), 250, 250, 60, 240, 0.6 * Focus * E, Col);
+  Glas.Boden := FLOOR_Y;
+  for Pass := 0 to 1 do
+  begin
+    if Pass = 0 then begin Base := Spiegelung(FLOOR_Y); Glas.Spiegel := 0.4; end
+    else begin Base := Ein; Glas.Spiegel := 0; end;
+    for J := 0 to High(Order) do
+    begin
+      I := Order[J];
+      Pos := I - AvatarCurrent;
+      if Pos < -VS / 2 then Pos := Pos + VS else if Pos > VS / 2 then Pos := Pos - VS;
+      D := Klem((3 - Abs(Pos)) * 1.6) * E;
+      X := Sin(Pos * 0.52) * 520;
+      Z := (Cos(Pos * 0.52) - 1) * 620;
+      Turn := -Pos * 0.30;
+      H := 286;
+      M := DrY(Ver(Base, X, FLOOR_Y - H / 2, Z), Turn);
+      if Pass = 1 then
+        Glas.Schatten(Ver(M, 0, 14, -14), H, H, 44, 50, 0.6 * D);
+      if Abs(Pos) < 0.5 then
+        Glas.Flaeche(Ver(M, 0, 0, -1), H + 10, H + 10, 49, Col, D * (1 - 2 * Abs(Pos)));
+      Face(Button[PlayerAvatarButton[I]].Texture, I, M, H, 44, Col, D, IfThen(Abs(Pos) < 0.5, 1, 0.62));
+      if Pass = 1 then
+      begin
+        // perspective makes the ones in the back smaller
+        D := 2400 / (2400 - Z);
+        Button[PlayerAvatarButton[I]].Visible := true;
+        Button[PlayerAvatarButton[I]].W := Units(H * D, RX);
+        Button[PlayerAvatarButton[I]].H := Units(H * D, RY);
+        Button[PlayerAvatarButton[I]].X := Units((X - H / 2) * D + 960, RX);
+        Button[PlayerAvatarButton[I]].Y := Units((FLOOR_Y - H) * D + 540, RY);
+      end;
+    end;
+  end;
+  Glas.Spiegel := 0;
+
+  // templates F1..F12
+  for I := 0 to TemplateCount - 1 do
+    if Text[TemplateText[I]].Visible then
+    begin
+      E := Buehne.E(0.15 + (I mod 6) * 0.04, 0.5);
+      X := UBuehne.MX(TemplateLeftX + (I div 6) * (TemplateRightX - TemplateLeftX)) + IfThen(I < 6, -60 * (1 - E), 60 * (1 - E));
+      Y := UBuehne.MY(TemplateTop + (I mod 6) * TemplateRow + TemplateRow / 2);
+      Used := false;
+      Col := HELLGRAU;
+      for J := 0 to Count - 1 do
+        if PlayerNames[J] = Ini.NameTemplate[I] then
+        begin
+          Used := true;
+          Col := SpielerTon(Num[J]);
+        end;
+      W := TemplateW * RX;
+      M := Ver(Ein, X + W / 2, Y);
+      St := VOR;
+      St.Fase := 12; St.Brech := 40; St.Lod := 4.6; St.Hell := IfThen(Used, 1.1, 0.7); St.Deck := IfThen(Used, 0.30, 0.12);
+      if Used then St.Ton := TonMal(Col, 0.6, 0.04) else St.Ton := Buehne.Skin.Glas;
+      St.Glanz := 0.1; St.Kante := 0.6; St.A := E;
+      Glas.Platte(M, W, 60, 26, St);
+      Glas.Text('F' + IntToStr(I + 1), M, -W / 2 + 18, 8, 23, true, 0, HELLGRAU, 0.9 * E);
+      Avatar := Max(0, TemplateShown[I]);
+      if Avatar > 0 then
+        Tex := Button[PlayerAvatarButton[Avatar]].Texture
+      else
+        Tex := nil;
+      Buehne.Kopf(Tex, Ver(M, 0, 0, 2), -W / 2 + 90, 0, 40, Col, E, Ini.NameTemplate[I]);
+      Glas.TextIn(Ini.NameTemplate[I], Ver(M, 0, 0, 4), -W / 2 + 122, 10, 28, W - 138, false, 0, WEISS, E);
+    end;
+  Glas.FunkenMalen;
+  Glas.Greif;
+  Glas.Ende;
+
+  Button[PlayerName].Draw;
+  for I := 0 to High(SelectsS) do
+    SelectsS[I].Draw;
+  // bar with the keys
+  for I := 1 to High(Theme.Name.Statics) do
+    Statics[I].Draw;
+  for I := 2 to High(Theme.Name.Text) do
+    Text[I].Draw;
+  HandyAnzeige.Hinweis(HANDY_HINT_Y);
+end;
+
 function TScreenName.Draw: boolean;
 var
   dx: real;
@@ -1286,6 +1483,13 @@ begin
 
   SetAvatarScroll;
   RefreshTemplates;
+
+  if BuehneAn then
+  begin
+    DrawBuehne;
+    Result := true;
+    Exit;
+  end;
 
   // set current name = name in list
   Text[PlayerCurrentText[PlayerIndex]].Text := Button[PlayerName].Text[0].Text;

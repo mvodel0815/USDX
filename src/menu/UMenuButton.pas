@@ -60,8 +60,10 @@ type
       PosX,
       PosY:         single;
 
+      procedure DrawBuehne;
 
     public
+      Fokus:                     single;  // stage interface: 0 = idle, 1 = selected, animated
       Text:                      array of TText;
       TextOffset:                array of TTextOffset;
       Texture:                   TTexture; // Button Screen position and size
@@ -132,7 +134,10 @@ type
 implementation
 
 uses
+  Math,
   SysUtils,
+  UBuehne,
+  UGlas,
   UDisplay;
 
 function TButton.GetX(): single;
@@ -286,6 +291,51 @@ end;
 
 // ***** Public methods ****** //
 
+{ stage interface: one glass plate covering button and fade texture, dark text on the selected one }
+procedure TButton.DrawBuehne;
+var
+  T: integer;
+  AltX, AltY, AltW, AltH, R, G, B, I: single;
+begin
+  AltX := Texture.X; AltY := Texture.Y; AltW := Texture.W; AltH := Texture.H;
+  if Fade and (FadeTex <> nil) and (FadeProgress > 0) then
+  begin
+    Texture.X := Min(Texture.X, FadeTex.X);
+    Texture.Y := Min(Texture.Y, FadeTex.Y);
+    if (FadeTexPos in [0, 2]) then
+      Texture.H := Texture.H + FadeTex.H
+    else
+      Texture.W := Texture.W + FadeTex.W;
+  end;
+  if not Colorized and (RolleVon(Texture) = roTaste) then
+  begin
+    // no own colour given
+    R := Texture.ColR; G := Texture.ColG; B := Texture.ColB;
+    Texture.ColR := 1; Texture.ColG := 1; Texture.ColB := 1;
+    Buehne.MalTextur(Texture, SelectBool, Fokus);
+    Texture.ColR := R; Texture.ColG := G; Texture.ColB := B;
+  end
+  else
+    Buehne.MalTextur(Texture, SelectBool, Fokus);
+  Texture.X := AltX; Texture.Y := AltY; Texture.W := AltW; Texture.H := AltH;
+
+  for T := 0 to High(Text) do
+  begin
+    R := Text[T].ColR; G := Text[T].ColG; B := Text[T].ColB; I := Text[T].Int;
+    Text[T].Int := 1;
+    if (Fokus > 0.5) and (RolleVon(Texture) = roTaste) then
+    begin
+      Text[T].ColR := DUNKEL.R; Text[T].ColG := DUNKEL.G; Text[T].ColB := DUNKEL.B;
+    end
+    else
+    begin
+      Text[T].ColR := 1; Text[T].ColG := 1; Text[T].ColB := 1;
+    end;
+    Text[T].Draw;
+    Text[T].ColR := R; Text[T].ColG := G; Text[T].ColB := B; Text[T].Int := I;
+  end;
+end;
+
 procedure TButton.Draw;
 var
   T:       integer;
@@ -427,6 +477,12 @@ begin
         Spacing := Reflectionspacing
       else
         Spacing := DeSelectReflectionspacing;
+    end;
+
+    if BuehneAn and (Buehne.Aussen = 0) and (RolleVon(Texture) <> roBild) then
+    begin
+      DrawBuehne;
+      Exit;
     end;
 
     if SelectBool or (FadeProgress > 0) or not Colorized then

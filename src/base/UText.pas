@@ -92,9 +92,12 @@ procedure SetFontColor(R, G, B, A: single);
 implementation
 
 uses
+  UBuehne,
+  UGlas,
   UTextEncoding,
   SysUtils,
   IniFiles,
+  Math,
   UCommon,
   UMain,
   UPathUtils;
@@ -275,10 +278,33 @@ begin
       Fonts[I][J].Font.Free;
 end;
 
+var
+  // colour of the last SetFontColor call, used by the stage interface
+  BuehnenTon: TTon = (R: 1; G: 1; B: 1);
+  BuehnenDeckung: single = 1;
+
+{*
+ * The stage interface draws menu texts with its own typeface. Lyrics keep the font chosen in the options,
+ * therefore only the first family without outline is redirected.
+ *}
+function BuehnenSchrift: boolean;
+begin
+  Result := BuehneAn and (Buehne.OhneSchrift = 0) and (CurrentFont.FontFamily = 0) and (CurrentFont.FontStyle in [ftRegular, ftBold]);
+end;
+
+const
+  // Heights in the menu refer to the full line, the stage typeface is measured by its em square
+  SCHRIFTMASS = 0.78;
+
 function TextWidth(const text: UTF8String): real;
 var
   Bounds: TBoundsDbl;
 begin
+  if BuehnenSchrift then
+  begin
+    Result := Glas.Breite(Text, GetFontSize() * RY * SCHRIFTMASS, CurrentFont.FontStyle = ftBold) / RX;
+    Exit;
+  end;
   Bounds := Fonts[CurrentFont.FontFamily][CurrentFont.FontStyle].Font.BBox(Text, true);
   Result := Bounds.Right;
 end;
@@ -293,6 +319,13 @@ begin
     Exit;
 
   GLFont := @Fonts[CurrentFont.FontFamily][CurrentFont.FontStyle];
+
+  if BuehnenSchrift then
+  begin
+    Glas.Text(Text, Ein, MX(GLFont.X), MY(GLFont.Y) + GLFont.Font.Height * RY * 0.80, GLFont.Font.Height * RY * SCHRIFTMASS,
+      CurrentFont.FontStyle = ftBold, 0, BuehnenTon, BuehnenDeckung);
+    Exit;
+  end;
 
   // draw string
   GLFont.Font.Print(Text, GLFont.X, GLFont.Y + GLFont.Font.Ascender, GLFont.Z);
@@ -375,6 +408,8 @@ end;
 
 procedure SetFontColor(R, G, B, A: single);
 begin
+  BuehnenTon := Ton(Min(1, R), Min(1, G), Min(1, B));
+  BuehnenDeckung := A;
   Fonts[CurrentFont.FontFamily][CurrentFont.FontStyle].Font.SetColor(R, G, B, A);
 end;
 

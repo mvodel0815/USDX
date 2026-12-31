@@ -136,6 +136,7 @@ type
       procedure Clear(cBPM: real = 0);
 
       function GetUpperLine(): TLyricLine;
+      function GetLowerLine(): TLyricLine;
       procedure UpdateLineMetrics() overload;
 
       function GetUpperLineIndex(): integer;
@@ -741,6 +742,11 @@ end;
 {**
  * @returns a reference to the upper line
  *}
+function TLyricEngine.GetLowerLine(): TLyricLine;
+begin
+  Result := LowerLine;
+end;
+
 function TLyricEngine.GetUpperLine(): TLyricLine;
 begin
   Result := UpperLine;

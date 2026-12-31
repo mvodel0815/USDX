@@ -319,7 +319,9 @@ implementation
 uses
   Classes,
   Math,
+  UBuehne,
   UDisplay,
+  UGlas,
   UCommandLine,
   UMenu,
   UPathUtils,
@@ -547,6 +549,9 @@ begin
   Renderer.DepthTest := true;
   Renderer.SetOrthographicProjection(0, RenderW, RenderH, 0, -1, 100);
   Renderer.VSync := true;
+  GlasStart;
+  if Assigned(Buehne) then
+    Buehne.GlasBereit;
 
   // Borderless fullscreen and windows were started with SDL_WINDOW_HIDDEN flag to avoid flickers during OpenGL
   // initialization, they need to be shown to the user after the OpenGL context is successfully created
@@ -647,6 +652,8 @@ procedure Finalize3D;
 begin
   UnloadScreens;
   UnloadFontTextures;
+  FreeAndNil(Buehne);
+  GlasEnde;
   Renderer.Free;
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
 end;

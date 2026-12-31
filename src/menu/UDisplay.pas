@@ -169,6 +169,8 @@ uses
   UText,
   StrUtils,
   UCommandLine,
+  UBuehne,
+  UGlas,
   UHandyAnzeige,
   UGraphic,
   UIni,
@@ -317,6 +319,13 @@ var
 
 begin
   Result := true;
+
+  if Assigned(Glas) then
+  begin
+    Glas.NeuesBild;
+    if BuehneAn then
+      Buehne.Takt;
+  end;
 
   for S := 1 to Screens do
   begin

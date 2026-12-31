@@ -94,6 +94,8 @@ var
 implementation
 
 uses
+  UBuehne,
+  UBuehneSingen,
   SysUtils,
   Math,
   UText,
@@ -1232,6 +1234,12 @@ const
   LinesTopThreeRows2 = 245;
   LinesTopThreeRows3 = 370;
 begin
+  if BuehneAn and Assigned(BuehneSingen) then
+  begin
+    BuehneSingen.Draw;
+    Exit;
+  end;
+
   // positions
   NR.Left := 20;
   NR.Right := 780;

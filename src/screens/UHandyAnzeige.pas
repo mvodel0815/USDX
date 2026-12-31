@@ -53,6 +53,8 @@ type
       procedure Auswerten(Nr: integer);
       procedure Abschliessen;
       function  Zustand(I: integer): UTF8String;
+      procedure DrawBuehne;
+      function  Pegel(Platz: integer): single;
       procedure Schreibe(X, Y, Groesse: single; const S: UTF8String; Hell: single = 1; MaxBreite: single = 0);
     public
       Visible: boolean;
@@ -77,6 +79,8 @@ function FindePruefton(const Werte: TWerte): double;
 implementation
 
 uses
+  UBuehne,
+  UGlas,
   sdl2,
   Math,
   SysUtils,
@@ -100,6 +104,9 @@ const
 
   // Flaeche der Anzeige im Raster 800 x 600
   FX = 60; FY = 50; FW = 680; FH = 500;
+  // Knoepfe der Buehnen-Oberflaeche
+  MESSEN_X = 640; MESSEN_Y = -416; MESSEN_B = 430;
+  ZURUECK_X = 731; ZURUECK_Y = 478;
   KNOPF_X = 90; KNOPF_Y = 498; KNOPF_W = 300; KNOPF_H = 34;
 
 var
@@ -447,6 +454,14 @@ procedure THandyAnzeige.ParseMouse(X, Y: integer);
 begin
   X := Round(X / (ScreenW / Screens) * RenderW) mod RenderW;
   Y := Round(Y / ScreenH * RenderH);
+  if BuehneAn then
+  begin
+    if (Abs(MX(X) - MESSEN_X) < MESSEN_B / 2) and (Abs(MY(Y) - MESSEN_Y) < 45) then
+      AbgleichStarten
+    else if (Abs(MX(X) - ZURUECK_X) < 130) and (Abs(MY(Y) - ZURUECK_Y) < 40) then
+      Schliessen;
+    Exit;
+  end;
   if (X >= KNOPF_X) and (X <= KNOPF_X + KNOPF_W) and (Y >= KNOPF_Y) and (Y <= KNOPF_Y + KNOPF_H) then
     AbgleichStarten
   else if (X < FX) or (X > FX + FW) or (Y < FY) or (Y > FY + FH) then
@@ -514,6 +529,11 @@ var
   end;
 
 begin
+  if BuehneAn then
+  begin
+    DrawBuehne;
+    Exit;
+  end;
   Renderer.ClearFrameBuffer(CLEAR_DEPTH);
   Zahl := 0;
   Kasten(0, 0, 800, 600, 0, 0, 0, 0.55);
@@ -612,6 +632,150 @@ begin
   else
     S := Language.Translate('HANDY_CAL_HINT');
   Schreibe(KNOPF_X + KNOPF_W + 16, KNOPF_Y + 8, 17, S, 0.85, 316);
+end;
+
+// Buehnen-Oberflaeche: links QR-Code, rechts die sechs Plaetze
+procedure THandyAnzeige.DrawBuehne;
+var
+  I, J, K, N: integer;
+  M, Q, P: TMat;
+  St: TStil;
+  A, E, G, H, L: single;
+  Farbe, Hell: TTon;
+  An: boolean;
+  S: UTF8String;
+begin
+  Glas.Beginne;
+  Buehne.Staub;
+  Buehne.Hintergrund(1.5);
+  A := Klem(Buehne.Seit(Self) * 4);
+  E := Buehne.EF(0.05, 0.9);
+  Glas.TextIn(Language.Translate('BUEHNE_HANDY_TITEL'), Ein, -856, -400, 76, 1300, true, 0, WEISS, A);
+
+  // Tafel mit QR-Code
+  M := DrY(Ver(Ein, -546, 56, -500 * (1 - E)), 0.16 + (1 - E));
+  Glas.Schatten(Ver(M, 0, 30, -20), 600, 740, 60, 80, 0.7 * A);
+  St := VOR;
+  St.Fase := 40; St.Brech := 160; St.Lod := 4.8; St.Hell := 1.45; St.Deck := 0.20; St.Ton := TonMisch(Buehne.Skin.Glas, Buehne.Skin.Akzent, 0.5);
+  St.Glanz := 0.4; St.Schein := Buehne.Lauf(7); St.A := A;
+  Glas.Platte(M, 620, 764, 62, St);
+  N := Length(HandyMikro.QR);
+  if (HandyMikro.Fehler <> '') or (N = 0) then
+  begin
+    if HandyMikro.Fehler <> '' then
+    begin
+      Glas.TextIn(Language.Translate('HANDY_ERROR'), Ver(M, 0, 0, 30), 0, -20, 42, 540, true, 0.5, WEISS, A);
+      Glas.TextIn(HandyMikro.Fehler, Ver(M, 0, 0, 20), 0, 40, 30, 540, false, 0.5, HELLGRAU, A);
+    end
+    else
+      Glas.TextIn(Language.Translate('HANDY_NO_NETWORK'), Ver(M, 0, 0, 30), 0, 0, 36, 540, true, 0.5, WEISS, A);
+  end
+  else
+  begin
+    Q := Ver(M, 0, -146, 50);
+    Glas.Schatten(Ver(Q, 0, 18, -20), 400, 400, 36, 44, 0.55 * A);
+    Glas.Flaeche(Q, 410, 410, 36, WEISS, A);
+    G := 346 / N;
+    for I := 0 to N - 1 do
+    begin
+      J := 1;
+      while J <= N do
+      begin
+        if HandyMikro.QR[I][J] = '1' then
+        begin
+          K := J - 1;
+          while (J < N) and (HandyMikro.QR[I][J + 1] = '1') do
+            Inc(J);
+          // etwas Ueberstand, damit zwischen den Zeilen keine hellen Fugen bleiben
+          Glas.Flaeche(Ver(Q, -173 + (K + J) / 2 * G, -173 + (I + 0.5) * G, 1), (J - K) * G + 0.6, G + 0.6, 0, SCHWARZ, A);
+        end;
+        Inc(J);
+      end;
+    end;
+    Glas.TextIn(Language.Translate('BUEHNE_HANDY_SCAN'), Ver(M, 0, 0, 24), 0, 118, 40, 560, true, 0.5, WEISS, A);
+    Glas.TextIn(Language.Translate('BUEHNE_HANDY_BROWSER'), Ver(M, 0, 0, 20), 0, 170, 29, 560, false, 0.5, HELLGRAU, A);
+    Glas.TextIn(HandyMikro.Adresse, Ver(M, 0, 0, 28), 0, 226, 46, 560, true, 0.5, WEISS, A);
+    if HandyMikro.Pin <> '' then
+      Glas.Text('PIN ' + HandyMikro.Pin, Ver(M, 0, 0, 28), 0, 280, 38, true, 0.5, UBuehne.GOLD, A);
+    Glas.TextIn(Language.Translate('HANDY_WARNING'), Ver(M, 0, 0, 16), 0, 336, 24, 540, false, 0.5, HELLGRAU, 0.9 * A);
+  end;
+
+  // Plaetze
+  for I := 0 to High(HandyMikro.Platz) do
+  begin
+    E := Buehne.EF(0.18 + I * 0.07, 0.85);
+    A := Klem((Buehne.Seit(Self) - 0.18 - I * 0.07) * 5);
+    An := HandyMikro.Aktiv(I);
+    Farbe := SpielerTon(Ini.PlayerColor[I]);
+    Hell := SpielerHell(Ini.PlayerColor[I]);
+    P := DrY(Ver(Ein, 56 + 540 * (I mod 2), -206 + 248 * (I div 2), -500 * (1 - E)), -0.10 - (1 - E));
+    Glas.Schatten(Ver(P, 0, 18, -10), 500, 210, 50, 46, 0.55 * A);
+    St := VOR;
+    St.Fase := 28; St.Brech := 100; St.Lod := 4.6; St.A := A;
+    if An then
+    begin
+      St.Hell := 1.25; St.Deck := 0.24; St.Ton := TonMal(Farbe, 0.6, 0.06); St.Glanz := 0.45;
+    end
+    else
+    begin
+      St.Hell := 0.8; St.Deck := 0.10; St.Ton := Buehne.Skin.Glas; St.Glanz := 0.05; St.Kante := 0.55;
+    end;
+    Glas.Platte(P, 512, 224, 50, St);
+    S := Ini.Name[I];
+    if An then S := HandyMikro.Platz[I].Name;
+    L := IfThen(An, 1, 0.75);
+    Glas.Flaeche(Ver(P, -170, -6, 20), 116, 116, 58, Farbe, A * IfThen(An, 1, 0.55));
+    Glas.Flaeche(Ver(P, -170, -6, 21), 102, 102, 51, TonMal(Farbe, 0.32), A * IfThen(An, 1, 0.7));
+    Glas.Zahl(IntToStr(I + 1), Ver(P, -170, 0, 26), 0, 18, 62, 0.5, WEISS, A * L);
+    Glas.TextIn(S, Ver(P, 0, 0, 26), -88, IfThen(An, -14, 0), 46, 318, true, 0, WEISS, A * L);
+    Glas.TextIn(Zustand(I), Ver(P, 0, 0, 20), -88, IfThen(An, 28, 44), 29, 318, false, 0, HELLGRAU, A * L);
+    if An then
+      for J := 0 to 11 do
+      begin
+        H := 7 + 26 * Abs(Sin(Glas.Zeit * (3.1 + I * 0.4) + J * 0.9) * Sin(Glas.Zeit * 1.7 + J * 0.37 + I)) * Pegel(I);
+        Glas.Flaeche(Ver(P, -82 + J * 22, 66, 18), 12, H, Min(6, H / 2), TonMisch(Farbe, Hell, 0.3), A);
+      end;
+  end;
+
+  // Laufzeit messen
+  A := Klem(Buehne.Seit(Self) * 4);
+  M := Ver(Ein, MESSEN_X, MESSEN_Y);
+  if fLaeuft then
+  begin
+    Buehne.Taste(M, MESSEN_B, 82, 32, Language.Translate('HANDY_CAL_RUNNING'), false, A);
+    L := (MESSEN_B - 60) * fAusgewertet / TOENE;
+    if L > 6 then
+    begin
+      Glas.Leucht(Ver(M, -(MESSEN_B - 60) / 2 + L / 2, 28, 12), L, 6, 3, 16, 0.7 * A, Buehne.Skin.Akzent);
+      Glas.Flaeche(Ver(M, -(MESSEN_B - 60) / 2 + L / 2, 28, 13), L, 6, 3, WEISS, A);
+    end;
+  end
+  else
+    Buehne.Taste(M, MESSEN_B, 82, 32, Language.Translate('HANDY_CAL_BUTTON'), true, A);
+  if fErgebnis <> '' then
+    S := fErgebnis
+  else
+    S := Language.Translate('HANDY_CAL_HINT');
+  Glas.TextIn(S, Ein, -856, ZURUECK_Y + 12, 30, 1380, false, 0, HELLGRAU, A);
+  Buehne.Taste(Ver(Ein, ZURUECK_X, ZURUECK_Y), 250, 70, 32, Language.Translate('BUEHNE_SCHLIESSEN'), false, A);
+  Glas.FunkenMalen;
+  Glas.Ende;
+end;
+
+// Lautstaerke 0..1 der letzten 40 ms eines Telefons
+function THandyAnzeige.Pegel(Platz: integer): single;
+var
+  W: array[0..1919] of smallint;
+  I: integer;
+  Spitze: integer;
+begin
+  Result := 0.12;
+  if not HandyMikro.Platz[Platz].Ring.Lies(HandyMikro.Platz[Platz].Ring.Hoch, @W[0], Length(W)) then
+    Exit;
+  Spitze := 0;
+  for I := 0 to High(W) do
+    Spitze := Max(Spitze, Abs(integer(W[I])));
+  Result := EnsureRange(0.12 + Sqrt(Spitze / 32768) * 1.1, 0.12, 1);
 end;
 
 procedure THandyAnzeige.Hinweis(Y: single);

@@ -197,6 +197,7 @@ type
      function GetReflection: boolean;
      procedure SetReflectionSpacing(Spacing: double);
      function GetReflectionSpacing(): double;
+     function GetFrameTexture(): TTexture;
 
      procedure GetFrame(Time: Extended);
      procedure Draw();
@@ -1370,6 +1371,20 @@ procedure TVideo_FFmpeg.SetReflectionSpacing(Spacing: double);
 begin
   if (assigned(fFrameTex)) then
     fFrameTex.ReflectionSpacing:= Spacing;
+end;
+
+function TVideo_FFmpeg.GetFrameTexture(): TTexture;
+begin
+  Result := nil;
+  if (not fOpened) or (not fFrameTexValid) or (not Assigned(fFrameTex)) then
+    Exit;
+  Result := fFrameTex;
+  Result.W := fAspect * 100;
+  Result.H := 100;
+  Result.TexX1 := 0;
+  Result.TexY1 := 0;
+  Result.TexX2 := fScaledWidth / fTexWidth;
+  Result.TexY2 := fScaledHeight / fTexHeight;
 end;
 
 function TVideo_FFmpeg.GetReflectionSpacing(): double;

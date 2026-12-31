@@ -218,6 +218,8 @@ const
 implementation
 
 uses
+  UBuehne,
+  UBuehneErgebnis,
   UAvatars,
   UGraphic,
   UHelp,
@@ -1357,6 +1359,8 @@ end;
 
 function TScreenScore.Draw: boolean;
 var
+  Progress: real;
+  Hint: UTF8String;
   PlayerCounter: integer;
 begin
   if (PreviewEnd > 0) and (AudioPlayback.Position >= PreviewEnd) then
@@ -1409,6 +1413,26 @@ begin
 
   // Let's start to arise the bars
   UpdateAnimation;
+
+  if BuehneAn then
+  begin
+    if not Assigned(BuehneErgebnis) then
+      BuehneErgebnis := TBuehneErgebnis.Create;
+    Progress := (BarScore_EaseOut_Step + BarPhrase_EaseOut_Step + BarGolden_EaseOut_Step) / (EaseOut_MaxSteps * 30);
+    if (Progress >= 1) and ShowFinish then
+      FinishScreenDraw := true;
+    Hint := '';
+    if Text[TextNavigate].Visible then
+      Hint := Text[TextNavigate].Text;
+    if Text[TextTitle].Visible then
+      BuehneErgebnis.Draw(Progress, Text[TextTitle].Text, Text[TextArtist].Text, Hint)
+    else
+      BuehneErgebnis.Draw(Progress, Text[TextArtist].Text, '', Hint);
+    for PlayerCounter := 0 to High(Button) do
+      Button[PlayerCounter].Draw;
+    Result := true;
+    Exit;
+  end;
 
   if (ShowFinish) then
     DrawPlayerBars;

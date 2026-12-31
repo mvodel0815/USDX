@@ -59,6 +59,7 @@ const
 
 implementation
 uses
+  UBuehne,
   USkins,
   SysUtils,
   UGraphic;
@@ -102,7 +103,10 @@ begin
     ColG := Color.G;
     ColB := Color.B;
   end;
-  Renderer.DrawTexture(Tex);
+  if BuehneAn then
+    Buehne.Hintergrund(Buehne.Unschaerfe)
+  else
+    Renderer.DrawTexture(Tex);
 end;
 
 end.

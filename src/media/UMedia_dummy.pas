@@ -36,6 +36,7 @@ interface
 implementation
 
 uses
+  URenderer,
   SysUtils,
   math,
   Classes,
@@ -152,6 +153,7 @@ type
       function GetReflection: boolean;
       procedure SetReflectionSpacing(Spacing: double);
       function GetReflectionSpacing(): double;
+      function GetFrameTexture(): TTexture;
 
       procedure GetFrame(Time: Extended);
       procedure Draw();
@@ -514,6 +516,11 @@ end;
 
 procedure TVideo_Dummy.SetReflectionSpacing(Spacing: double);
 begin
+end;
+
+function TVideo_Dummy.GetFrameTexture(): TTexture;
+begin
+  Result := nil;
 end;
 
 function TVideo_Dummy.GetReflectionSpacing(): double;

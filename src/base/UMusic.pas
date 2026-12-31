@@ -34,6 +34,7 @@ interface
 {$I switches.inc}
 
 uses
+  URenderer,
   SysUtils,
   Classes,
   UTime,
@@ -434,6 +435,11 @@ type
       procedure GetFrame(Time: Extended);
       procedure Draw();
 
+      {**
+       * Texture of the current frame for custom drawing, nil if there is none.
+       * W and H hold the aspect ratio, TexX2 and TexY2 the used part.
+       *}
+      function GetFrameTexture(): TTexture;
 
       property Screen: integer read GetScreen;
       property Width: double read GetWidth write SetWidth;

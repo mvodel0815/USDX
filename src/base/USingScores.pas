@@ -228,6 +228,7 @@ type
 implementation
 
 uses
+  UBuehne,
   SysUtils,
   Math,
   sdl2,
@@ -991,7 +992,7 @@ begin
 
         // draw popup
 
-        if (Alpha > 0) and (Players[PopUp.Player].Visible) then
+        if (Alpha > 0) and (Players[PopUp.Player].Visible) and not BuehneAn then
         begin
           // draw bg:
           Settings.PopUpTex[PopUp.Rating].X := X;
@@ -1135,7 +1136,7 @@ begin
   end;
   end;
 
-  if (Drawing) then
+  if (Drawing) and not BuehneAn then
   begin
     // draw scorebg
     with Players[Index].ScoreBG do
@@ -1312,6 +1313,9 @@ begin
       G := 1;
       B := 0;
     end;
+
+    if BuehneAn then
+      Exit;
 
     // draw rating bar bg
     with Settings.RatingBar_BG_Tex do

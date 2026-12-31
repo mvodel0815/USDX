@@ -1270,6 +1270,7 @@ var
 implementation
 
 uses
+  UBuehne,
   UGraphic,
   ULanguage,
   USkins,
@@ -1491,6 +1492,9 @@ begin
       Skin.Color := sColor;
 
       Skin.LoadSkin(ISkin[Ini.SkinNo], Themes[ThemeNum].Name);
+      if not Assigned(Buehne) then
+        Buehne := TBuehne.Create;
+      Buehne.ThemeGeladen(Themes[ThemeNum].Name, ISkin[Ini.SkinNo]);
 
       LoadColors;
 

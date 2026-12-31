@@ -216,6 +216,8 @@ var
 implementation
 
 uses
+  UBuehne,
+  UBuehneSingen,
   Classes,
   Math,
   UDatabase,
@@ -708,6 +710,8 @@ begin
   // when we don't check for visualizations the visualizations would
   // be overdrawn by the picture when {UNDEFINED UseTexture} in UVisualizer
   //if (not fShowVisualization) then
+  if BuehneAn then
+    Buehne.Fuellung(ScreenSing.Tex_Background);
   if (not ScreenSing.fShowVisualization) or (ScreenSing.fShowBackground) then
     SingDrawBackground;
 
@@ -887,7 +891,8 @@ begin
   end;
 
   // draw static menu (FG)
-  ScreenSing.DrawFG;
+  if not BuehneAn then
+    ScreenSing.DrawFG;
 
   //Medley Countdown
   if ScreenSong.Mode = smMedley then
@@ -926,13 +931,22 @@ begin
   end;
 
   // draw info lyric bar if not medley
-  if (ScreenSing.Settings.TimeBarVisible) then
+  if (ScreenSing.Settings.TimeBarVisible) and not BuehneAn then
     DrawInfoLyricBar;
 
   // always draw custom items
   ScreenSing.Statics[StaticLyricsBar].Visible := ScreenSing.Settings.LyricsVisible;
   ScreenSing.Statics[StaticLyricsBarDuet].Visible := ScreenSing.Settings.LyricsVisible and (CurrentSong.isDuet) and (PlayersPlay <> 1);
   ScreenSing.Statics[StaticTimeBar].Visible := ScreenSing.Settings.TimeBarVisible;
+  if BuehneAn and Assigned(BuehneSingen) then
+  begin
+    BuehneSingen.ZeitText := ScreenSing.Text[TextTimeText].Text;
+    BuehneSingen.Titel := ScreenSing.Text[SongNameText].Text;
+    if ScreenSing.Text[SongNameText].Visible then
+      BuehneSingen.TitelA := ScreenSing.Text[SongNameText].Alpha
+    else
+      BuehneSingen.TitelA := 0;
+  end;
   SingDraw;
 
   // goldennotestarstwinkle
@@ -1002,6 +1016,13 @@ var
   CountDownText:  UTF8String;
 begin
   t := frac(timeDiff);
+
+  if BuehneAn and Assigned(BuehneSingen) then
+  begin
+    BuehneSingen.Countdown := round(timeDiff - t + 1);
+    BuehneSingen.CountdownRest := t;
+    Exit;
+  end;
 
   h := 300*t*ScreenH/RenderH;
   SetFontFamily(0);

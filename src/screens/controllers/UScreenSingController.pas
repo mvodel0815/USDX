@@ -199,6 +199,8 @@ const
 implementation
 
 uses
+  UBuehne,
+  UBuehneSingen,
   UCommandLine,
   UDatabase,
   UDisplay,
@@ -1358,6 +1360,15 @@ begin
   Lyrics.Clear(CurrentSong.BPM);
   LyricsDuetP1.Clear(CurrentSong.BPM);
   LyricsDuetP2.Clear(CurrentSong.BPM);
+
+  // song start and restart: notes, effects and highscore marks of the stage interface
+  if BuehneAn then
+  begin
+    if not Assigned(BuehneSingen) then
+      BuehneSingen := TBuehneSingen.Create
+    else
+      BuehneSingen.NeuesLied;
+  end;
 end;
 
 procedure TScreenSingController.CalculateStartTime;
@@ -1832,6 +1843,8 @@ begin
       Rating := Round(LinePerfection * MAX_LINE_RATING);
       Scores.SpawnPopUp(PlayerIndex, Rating, CurrentPlayer.ScoreTotalInt);
       HandyMikro.ZeileMelden(PlayerIndex, Rating);
+      if BuehneAn and Assigned(BuehneSingen) then
+        BuehneSingen.ZeileFertig(PlayerIndex, Track, SentenceIndex, Rating, LinePerfection >= 1);
 
       // PerfectLineTwinkle (effect), part 1
       if Ini.EffectSing = 1 then
@@ -1843,7 +1856,7 @@ begin
   end;
 
   // PerfectLineTwinkle (effect), part 2
-  if Ini.EffectSing = 1 then
+  if (Ini.EffectSing = 1) and not BuehneAn then
   begin
     GoldenRec.SpawnPerfectLineTwinkle;
 

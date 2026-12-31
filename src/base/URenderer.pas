@@ -148,6 +148,7 @@ type
       H: single;
       Shear: single;
       Int: single; // intensity
+      Rolle: shortint; // appearance in the stage interface, 0 = not determined yet (see UBuehne.RolleVon)
       ColR, ColG, ColB: single;
       TexX1: single;
       TexY1: single;
@@ -181,6 +182,9 @@ type
       // Copies the TTexture object, but does NOT make a copy of the GPU data. Original TTexture
       // retains ownership of the GPU data, which will be freed when that TTexture is freed
       function Clone(): TTexture; overload; virtual; abstract;
+
+      // OpenGL name of the texture, used by the stage interface (UGlas)
+      function Handle(): cardinal; virtual; abstract;
       destructor Destroy; override;
 
       // Returns true if no GPU data is assigned

@@ -95,6 +95,8 @@ type
       procedure StartMusicPreview();
       procedure StartVideoPreview();
       function GetSongButtonMouseOverArea(ButtonIndex: integer): TMouseOverRect;
+
+      procedure DrawBuehne(VideoAlpha: real);
     public
       TextArtist:   integer;
       TextTitle:    integer;
@@ -239,10 +241,13 @@ type
       NextRandomSearchIdx: cardinal;
 
       constructor Create; override;
+      { cover of a song for other screens, nil if there is none }
+      function CoverOf(SongIndex: integer): TTexture;
       procedure SetScroll;
       procedure SetScrollRefresh;
 
       procedure SetRouletteScroll;
+      procedure SetRingScroll;
       procedure SetChessboardScroll;
       procedure SetListScroll;
 
@@ -347,6 +352,9 @@ type
 implementation
 
 uses
+  UBuehne,
+  UBuehneLieder,
+  UGlas,
   UAudioPlaybackBase,
   UGraphic,
   UHelp,
@@ -2436,7 +2444,11 @@ begin
   begin
 
     case TSongMenuMode(Ini.SongMenu) of
-      smRoulette: SetRouletteScroll;
+      smRoulette:
+        if BuehneAn then
+          SetRingScroll
+        else
+          SetRouletteScroll;
       smChessboard: SetChessboardScroll;
       else SetListScroll;
     end;
@@ -2712,6 +2724,216 @@ begin
       end;
     end;
   end;
+end;
+
+function TScreenSong.CoverOf(SongIndex: integer): TTexture;
+begin
+  Result := nil;
+  if (SongIndex < 0) or (SongIndex > High(Button)) then
+    Exit;
+  LoadCover(SongIndex);
+  Result := Button[SongIndex].Texture;
+end;
+
+{ stage interface: up to eleven covers on a ring, folders show the covers of their first songs }
+procedure TScreenSong.SetRingScroll;
+var
+  B, K, VS: integer;
+  Pos: real;
+  X, Y, W, H: single;
+  Needed: array of boolean;
+begin
+  VS := CatSongs.VisibleSongs();
+  SetLength(Needed, Length(Button));
+  for B := 0 to High(Button) do
+    Needed[B] := false;
+
+  for B := 0 to High(Button) do
+  begin
+    Button[B].Visible := CatSongs.Song[B].Visible;
+    if Button[B].Visible then
+    begin
+      Pos := CatSongs.VisibleIndex(B) - SongCurrent;
+      if (Pos < -VS/2) then
+        Pos := Pos + VS
+      else if (Pos > VS/2) then
+        Pos := Pos - VS;
+      if (Abs(Pos) < RING_SICHTBAR) then
+      begin
+        Needed[B] := true;
+        if CatSongs.Song[B].Main then
+          for K := B + 1 to Min(B + 3, High(Button)) do
+          begin
+            if CatSongs.Song[K].Main then
+              Break;
+            Needed[K] := true;
+          end;
+        TBuehneLieder.Flaeche(Pos, X, Y, W, H);
+        Button[B].X := X;
+        Button[B].Y := Y;
+        Button[B].W := W;
+        Button[B].H := H;
+        Button[B].Z := 0.95 - Abs(Pos) * 0.01;
+      end
+      else
+        Button[B].Visible := false;
+    end;
+  end;
+
+  for B := 0 to High(Button) do
+    if Needed[B] then
+      LoadCover(B)
+    else
+      UnloadCover(B);
+end;
+
+{ stage interface: hands the visible songs over to the ring, everything that is not part of it is drawn as usual }
+procedure TScreenSong.DrawBuehne(VideoAlpha: real);
+var
+  Ring: TRing;
+  Info: TLiedInfo;
+  B, I, K, VS: integer;
+  Pos: real;
+  VideoTex: TTexture;
+
+  procedure Symbol(Index: integer);
+  begin
+    if Statics[Index].Visible then
+    begin
+      SetLength(Info.Symbole, Length(Info.Symbole) + 1);
+      Info.Symbole[High(Info.Symbole)] := Statics[Index].Texture;
+    end;
+  end;
+
+  function Among(Index: integer; const List: array of cardinal): boolean;
+  var
+    N: integer;
+  begin
+    Result := true;
+    for N := 0 to High(List) do
+      if List[N] = cardinal(Index) then
+        Exit;
+    Result := false;
+  end;
+
+  function Plain(const S: UTF8String): UTF8String;
+  begin
+    Result := S;
+    if (Length(Result) > 2) and (Result[1] in ['[', ':']) then
+      Result := Trim(Copy(Result, 2, Length(Result) - 2));
+  end;
+
+begin
+  if not Assigned(BuehneLieder) then
+    BuehneLieder := TBuehneLieder.Create;
+  VS := CatSongs.VisibleSongs;
+  SetLength(Ring, 0);
+  for B := 0 to High(Button) do
+    if Button[B].Visible then
+    begin
+      Pos := CatSongs.VisibleIndex(B) - SongCurrent;
+      if (Pos < -VS/2) then
+        Pos := Pos + VS
+      else if (Pos > VS/2) then
+        Pos := Pos - VS;
+      SetLength(Ring, Length(Ring) + 1);
+      with Ring[High(Ring)] do
+      begin
+        Knopf := B;
+        Bild := Button[B].Texture;
+        Ordner := CatSongs.Song[B].Main;
+        Deck := EnsureRange((Min(VS / 2, RING_SICHTBAR) - Abs(Pos)) * 2.5, 0, 1);
+        if (Abs(Pos) < 0.5) then
+          Deck := 1;
+        for K := 0 to 2 do
+          Stapel[K] := nil;
+        if Ordner then
+        begin
+          OrdnerName := Plain(CatSongs.Song[B].Artist);
+          Anzahl := CatSongs.Song[B].CatNumber;
+          // the covers shipped for letters are replaced, own pictures of the user are shown
+          EigenesBild := (TSortingType(Ini.Sorting) <> sArtist) and (TSortingType(Ini.Sorting) <> sArtist2) and (TSortingType(Ini.Sorting) <> sTitle) and
+            CatCovers.CoverExists(TSortingType(Ini.Sorting), CatSongs.Song[B].Artist);
+          for K := 0 to 2 do
+            if (B + K + 1 <= High(Button)) and not CatSongs.Song[B + K + 1].Main then
+              Stapel[K] := Button[B + K + 1].Texture
+            else
+              Break;
+        end;
+      end;
+      Ring[High(Ring)].Pos := Pos;
+    end;
+
+  Info.Leer := (VS = 0);
+  Info.Kopf := Plain(Text[TextCat].Text);
+  Info.Zaehler := StringReplace(Text[TextNumber].Text, '/', ' ' + Language.Translate('BUEHNE_VON') + ' ', []);
+  if (System.Pos('/', Info.Zaehler) > 0) then
+    Info.Zaehler := Copy(Info.Zaehler, 1, System.Pos('/', Info.Zaehler) - 1);
+  Info.Ordner := (VS > 0) and CatSongs.Song[Interaction].Main;
+  Info.HatBest := false;
+  if (VS > 0) then
+  begin
+    if Info.Ordner then
+    begin
+      Info.Titel := Plain(CatSongs.Song[Interaction].Artist);
+      Info.Zeile := Text[TextTitle].Text;
+      if (Length(Info.Zeile) > 2) and (Info.Zeile[1] = '(') then
+        Info.Zeile := Copy(Info.Zeile, 2, Length(Info.Zeile) - 2);
+    end
+    else
+    begin
+      Info.Titel := CatSongs.Song[Interaction].Title;
+      Info.Zeile := CatSongs.Song[Interaction].Artist;
+      if (CatSongs.Song[Interaction].Year <> 0) then
+        Info.Zeile := Info.Zeile + ', ' + IntToStr(CatSongs.Song[Interaction].Year);
+      Symbol(VideoIcon);
+      Symbol(MedleyIcon);
+      Symbol(CalcMedleyIcon);
+      Symbol(DuetIcon);
+      Symbol(RapIcon);
+      Symbol(RapToFreestyleIcon);
+      if (Ini.ShowScores > 0) and (Mode = smNormal) and (StrToIntDef(Text[TextMaxScoreLocal].Text, 0) > 0) then
+      begin
+        Info.HatBest := true;
+        Info.Best := Text[TextMaxScoreLocal].Text;
+        Info.BestWer := Text[TextScoreUserLocal].Text;
+      end
+      else if (Ini.ShowScores > 0) and (Mode = smNormal) and (High(DLLMan.Websites) >= 0) and (StrToIntDef(Text[TextMaxScore2].Text, 0) > 0) then
+      begin
+        Info.HatBest := true;
+        Info.Best := Text[TextMaxScore2].Text;
+        Info.BestWer := Text[TextScoreUser].Text + ' (' + Text[TextScore].Text + ')';
+      end;
+      // the average as second line next to the name
+      if Info.HatBest and (StrToIntDef(Text[TextMediaScoreLocal].Text, 0) > 0) then
+        Info.BestWer := Info.BestWer + '  ' + Language.Translate('BUEHNE_SCHNITT') + ' ' + Punkt(StrToIntDef(Text[TextMediaScoreLocal].Text, 0));
+    end;
+  end;
+
+  VideoTex := nil;
+  if Assigned(fCurrentVideo) and (VS > 0) and not Info.Ordner then
+  begin
+    if (ScreenAct = 1) then
+      fCurrentVideo.GetFrame(CatSongs.Song[Interaction].VideoGAP + AudioPlayback.Position);
+    VideoTex := fCurrentVideo.GetFrameTexture();
+  end;
+
+  BuehneLieder.Draw(Ring, SongCurrent, Info, VideoTex, VideoAlpha);
+
+  if (VS > 0) and CatSongs.Song[Interaction].isDuet then
+    ColorDuetNameSingers();
+
+  // everything the ring shows itself is skipped
+  for I := 0 to High(Statics) do
+    if not Among(I, [VideoIcon, MedleyIcon, CalcMedleyIcon, DuetIcon, RapIcon, RapToFreestyleIcon]) and
+       not (Assigned(Statics[I].Texture) and Assigned(Statics[I].Texture.Name) and
+            (System.Pos('songselection', LowerCase(Statics[I].Texture.Name.ToNative)) > 0)) then
+      Statics[I].Draw;
+  for I := 0 to High(Text) do
+    if not Among(I, [TextArtist, TextTitle, TextYear, TextNumber, TextCat, TextScore, TextMaxScore, TextMediaScore, TextMaxScore2,
+                     TextMediaScore2, TextMaxScoreLocal, TextMediaScoreLocal, TextScoreUser, TextScoreUserLocal]) then
+      Text[I].Draw;
+  Equalizer.Draw;
 end;
 
 procedure TScreenSong.SetRouletteScrollRefresh;
@@ -3527,6 +3749,14 @@ begin
     VideoAlpha := Button[interaction].Texture.Alpha * (CoverTime-1)
   else
     VideoAlpha := 1;
+
+  if BuehneAn and (TSongMenuMode(Ini.SongMenu) = smRoulette) then
+  begin
+    DrawBuehne(VideoAlpha);
+    DrawExtensions;
+    Result := true;
+    Exit;
+  end;
 
   //Instead of Draw FG Procedure:
   //We draw Buttons for our own

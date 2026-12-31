@@ -253,6 +253,7 @@ const
 implementation
 
 uses
+  UBuehne,
   UCommon,
   UDisplay,
   UGraphic,
@@ -2111,6 +2112,7 @@ end;
 
 function TOptionsMenu.DrawFG;
 var
+  Margin: integer;
   J: integer;
 begin
   for J := 0 to High(Statics) do
@@ -2123,11 +2125,16 @@ begin
       Button[J].Draw;
   end;
 
+  // glow and shadow of the stage interface reach beyond the lines
+  if BuehneAn then
+    Margin := 12
+  else
+    Margin := 0;
   Renderer.SetScissorRect(
-    Round(ScrollArea.X * ((ScreenW/RenderW) / Screens) + ((ScreenAct - 1) * (ScreenW / 2))),
-    Round((RenderH - (ScrollArea.Y + ScrollArea.H))*(ScreenH/RenderH)),
-    Round(ScrollArea.W*ScreenW/RenderW),
-    Round(ScrollArea.H*ScreenH/RenderH)
+    Round((ScrollArea.X - Margin) * ((ScreenW/RenderW) / Screens) + ((ScreenAct - 1) * (ScreenW / 2))),
+    Round((RenderH - (ScrollArea.Y + ScrollArea.H + Margin / 2))*(ScreenH/RenderH)),
+    Round((ScrollArea.W + 2 * Margin)*ScreenW/RenderW),
+    Round((ScrollArea.H + Margin)*ScreenH/RenderH)
   );
   Renderer.ScissorTest := true;
   for J := 0 to High(Widgets) do

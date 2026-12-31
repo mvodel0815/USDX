@@ -290,6 +290,9 @@ end;
 implementation
 
 uses
+  UBuehne,
+  UGlas,
+  UBuehneMenue,
   UGraphic,
   UMain,
   UIni,
@@ -367,6 +370,12 @@ end;
 function TScreenPopupCheck.Draw: boolean;
 begin
   Renderer.ClearFrameBuffer(CLEAR_DEPTH);
+  if BuehneAn then
+  begin
+    DialogMalen(Self, Button, '', Text[0].Text);
+    Result := true;
+    Exit;
+  end;
   Result := inherited Draw;
 end;
 
@@ -1504,6 +1513,12 @@ end;
 function TScreenPopup.Draw: boolean;
 begin
   Renderer.ClearFrameBuffer(CLEAR_DEPTH);
+  if BuehneAn then
+  begin
+    DialogMalen(Self, Button, Text[1].Text, Text[0].Text);
+    Result := true;
+    Exit;
+  end;
   Result := inherited Draw;
 end;
 
@@ -2009,6 +2024,18 @@ begin
   if (BaseW <= 0) or (BaseH <= 0) then
     Exit;
 
+  if BuehneAn then
+  begin
+    Ratio := EnsureRange(Value, 0, 100) / 100.0;
+    BaseX := UBuehne.MX(BaseX); BaseY := UBuehne.MY(BaseY); BaseW := BaseW * RX; BaseH := BaseH * RY;
+    if Slider.Selected then
+      Glas.Leucht(Ver(Ein, BaseX + BaseW / 2, BaseY + BaseH / 2), BaseW, BaseH, BaseH / 2, 30, 0.8, Buehne.Skin.Akzent);
+    Glas.Flaeche(Ver(Ein, BaseX + BaseW / 2, BaseY + BaseH / 2), BaseW, BaseH, BaseH / 2, TonMal(HELLGRAU, 0.18), 0.95);
+    if Ratio > 0 then
+      Glas.Flaeche(Ver(Ein, BaseX + Max(BaseH, BaseW * Ratio) / 2, BaseY + BaseH / 2), Max(BaseH, BaseW * Ratio), BaseH, BaseH / 2, TonMal(Buehne.Skin.Akzent, 0.62), 1);
+    Exit;
+  end;
+
   Renderer.DrawQuad(BaseX, BaseY, 0, BaseW, BaseH, BaseColor[0], BaseColor[1], BaseColor[2], BaseAlpha);
 
   Ratio := EnsureRange(Value, 0, 100) / 100.0;
@@ -2128,6 +2155,7 @@ end;
 
 function TScreenPopupHelp.Draw: boolean;
 var
+  Style: TStil;
   abs:  real;
 begin
 //inherited Draw; TODO: FIX
@@ -2138,6 +2166,20 @@ begin
     abs := 5;
 
   //Background:
+  if BuehneAn then
+  begin
+    Glas.Beginne;
+    Glas.Greif;
+    Style := VOR;
+    Style.Fase := 1; Style.Lod := 5; Style.Hell := 0.4; Style.Deck := 0.2; Style.Ton := DUNKEL; Style.Kante := 0; Style.Glanz := 0;
+    Glas.Platte(Ein, 1920, 1080, 0, Style);
+    Style := VOR;
+    Style.Fase := 30; Style.Brech := 100; Style.Lod := 5; Style.Hell := 0.5; Style.Deck := 0.35; Style.Ton := DUNKEL; Style.Glanz := 0.06;
+    Glas.Schatten(Ver(Ein, 0, UBuehne.MY((Rect.Top + Rect.Bottom) / 2) + 16), 1840, (Rect.Bottom - Rect.Top) * RY, 40, 50, 0.6);
+    Glas.Platte(Ver(Ein, 0, UBuehne.MY((Rect.Top + Rect.Bottom) / 2)), 1872, (Rect.Bottom - Rect.Top + 14) * RY, 40, Style);
+    Glas.Ende;
+  end
+  else
   Renderer.DrawQuad(Rect.Left - 5, Rect.Top - 5, 0, Rect.Right + abs - Rect.Left + 5, Rect.Bottom - Rect.top + 10, 0.2, 0.2, 0.2, 0.8);
   Renderer.SetScissorRect(Rect.left-1, ScreenH-Rect.bottom-1, Rect.right-Rect.left+2, Rect.bottom-Rect.top+2);
   Renderer.SetScissorRect(round((Rect.left-1)*(ScreenWPerScreen)/RenderW+(ScreenWPerScreen)*(ScreenAct-1)),
@@ -2651,6 +2693,13 @@ end;
 
 procedure TScreenPopupHelp.DrawLine(line, index, Y: integer);
 begin
+  if BuehneAn then
+  begin
+    // horizontal separators only, no table grid
+    if TextsGFX[line].lines[index].fY = TextsGFX[line].lines[index].tY then
+      Renderer.DrawLine(TextsGFX[line].lines[index].fX, TextsGFX[line].lines[index].fY - Y, TextsGFX[line].lines[index].tX, TextsGFX[line].lines[index].tY - Y, 0, 1, 1, 1, 1, 0.14);
+    Exit;
+  end;
   Renderer.DrawLine(TextsGFX[line].lines[index].fX, TextsGFX[line].lines[index].fY - Y, TextsGFX[line].lines[index].tX, TextsGFX[line].lines[index].tY - Y, 0, 2, 1, 1 ,1, 1);
 end;
 
@@ -2669,6 +2718,14 @@ procedure TScreenPopupHelp.DrawScroll(X, Y, W, H: integer; pos, len: double);
 var
   fY, tY: double;
 begin
+  if BuehneAn then
+  begin
+    // slim rounded bar inside of the panel
+    fY := Y + 8 + (H - 16) * (1 - len) * Pos;
+    Glas.Flaeche(Ver(Ein, UBuehne.MX(X + W / 2 - 8), UBuehne.MY(Y + H / 2)), 8, (H - 16) * RY, 4, WEISS, 0.12);
+    Glas.Flaeche(Ver(Ein, UBuehne.MX(X + W / 2 - 8), UBuehne.MY(fY + (H - 16) * len / 2)), 8, (H - 16) * len * RY, 4, WEISS, 0.8);
+    Exit;
+  end;
   Renderer.DrawBoundedBox(X, Y, X + W, Y + H, 0, 1, 1, 1, 1, 1);
 
   fY := Y+(H-H*len)*Pos;

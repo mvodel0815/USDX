@@ -46,8 +46,12 @@ type
   TSelectSlide = class(IMenuWidget)
     private
       SelectBool:       boolean;
+      Fokus:            single;  // stage interface: 0 = idle, 1 = selected, animated
+
+      SelectedLine:     integer; // index of the chosen option within TextOpt
 
       function AdjustOptionTextToFit(OptText: UTF8String): UTF8String;
+      procedure DrawBuehne;
     public
       // objects
       Text:             TText; // Main text describing option
@@ -181,6 +185,8 @@ implementation
 uses
   math,
   SysUtils,
+  UBuehne,
+  UGlas,
   UGraphic,
   ULog,
   UMenu;
@@ -425,6 +431,7 @@ var
       TextOpt[I].Int := STDInt;
     end;
 
+    SelectedLine := integer(Sel);
     if (integer(Sel) <= High(TextOpt)) then
     begin
       TextOpt[Sel].ColR := STColR;
@@ -618,10 +625,53 @@ begin
   end;
 end;
 
+{ stage interface: label and value form one row of glass }
+procedure TSelectSlide.DrawBuehne;
+var
+  SO: integer;
+
+  procedure Schreib(T: TText);
+  var
+    R, G, B, I: single;
+  begin
+    R := T.ColR; G := T.ColG; B := T.ColB; I := T.Int;
+    T.ColR := 1; T.ColG := 1; T.ColB := 1; T.Int := 1;
+    T.Draw;
+    T.ColR := R; T.ColG := G; T.ColB := B; T.Int := I;
+  end;
+
+begin
+  if (Texture.W > 1) and (Abs(Texture.Y - TextureSBG.Y) < TextureSBG.H) then
+    Buehne.Zeile(Texture.X, TextureSBG.Y, Texture.W, TextureSBG.H, TextureSBG.X, TextureSBG.W, SelectBool, Fokus)
+  else
+    Buehne.Zeile(TextureSBG.X, TextureSBG.Y, TextureSBG.W, TextureSBG.H, 0, 0, SelectBool, Fokus);
+  if showArrows then
+  begin
+    Renderer.DrawTexture(Tex_SelectS_ArrowL);
+    Renderer.DrawTexture(Tex_SelectS_ArrowR);
+  end;
+  Schreib(Text);
+  for SO := Low(TextOpt) to High(TextOpt) do
+    if (High(TextOpt) > 0) and (SO <> SelectedLine) then
+    begin
+      TextOpt[SO].Alpha := 0.45;
+      Schreib(TextOpt[SO]);
+      TextOpt[SO].Alpha := 1;
+    end
+    else
+      Schreib(TextOpt[SO]);
+end;
+
 procedure TSelectSlide.Draw;
 var
   SO: integer;
 begin
+  if Visible and BuehneAn and (Buehne.Aussen = 0) then
+  begin
+    DrawBuehne;
+    Exit;
+  end;
+
   if Visible then
   begin
     if SelectBool or not Colorized then

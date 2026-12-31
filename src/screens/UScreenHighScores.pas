@@ -95,6 +95,9 @@ const
 implementation
 
 uses
+  UBuehne,
+  UBuehneErgebnis,
+  URenderer,
   UDataBase,
   UGraphic,
   UHelp,
@@ -364,8 +367,21 @@ end;
 function TScreenHighScores.ParseMouse(MouseButton: integer;
                                       BtnDown: boolean;
                                       X, Y: integer): boolean;
+var
+  Level: integer;
 begin
   Result := true;
+  if BuehneAn and Assigned(BuehneHighscore) and (MouseButton = SDL_BUTTON_LEFT) and BtnDown then
+  begin
+    // the difficulty buttons can be clicked, everywhere else the click continues
+    Level := BuehneHighscore.StufeUnter(X / ScreenWPerScreen * 800, Y / ScreenH * 600);
+    if Level >= 0 then
+    begin
+      VisibleDifficulty := Level;
+      ShowScoresForDifficulty(Level);
+      Exit;
+    end;
+  end;
   if (MouseButton = SDL_BUTTON_LEFT) and BtnDown then
     //left-click anywhere sends return
     ParseInput(SDLK_RETURN, 0, true);
@@ -463,7 +479,21 @@ begin
 end;
 
 function TScreenHighScores.Draw: boolean;
+var
+  Cover: TTexture;
 begin
+  if BuehneAn then
+  begin
+    if not Assigned(BuehneHighscore) then
+      BuehneHighscore := TBuehneHighscore.Create;
+    DrawBG;
+    Cover := nil;
+    if (CatSongs.Selected >= 0) and (CatSongs.Selected <= High(CatSongs.Song)) and (CatSongs.Song[CatSongs.Selected] = CurrentSong) then
+      Cover := ScreenSong.CoverOf(CatSongs.Selected);
+    BuehneHighscore.Draw(VisibleDifficulty, EntryCount, Text[TextArtistTitle].Text, Cover);
+    Result := true;
+    Exit;
+  end;
   Result := inherited Draw;
 end;
 
