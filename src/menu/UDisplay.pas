@@ -169,6 +169,7 @@ uses
   UText,
   StrUtils,
   UCommandLine,
+  UHandyAnzeige,
   UGraphic,
   UIni,
   UImage,
@@ -357,7 +358,9 @@ begin
       else if (ScreenPopupScoreDownload <> nil) and ScreenPopupScoreDownload.Visible then
         ScreenPopupScoreDownload.Draw
       else if (ScreenPopupHelp <> nil) and ScreenPopupHelp.Visible then
-        ScreenPopupHelp.Draw;
+        ScreenPopupHelp.Draw
+      else if HandyAnzeige.Visible then
+        HandyAnzeige.Draw;
 
       // fade
       FadeStartTime := 0;

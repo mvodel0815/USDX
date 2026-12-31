@@ -72,6 +72,7 @@ implementation
 
 uses
   UGraphic,
+  UHandyAnzeige,
   UHelp,
   UIni,
   ULanguage,
@@ -327,6 +328,7 @@ end;
 function TScreenMain.Draw: boolean;
 begin
   Result := inherited Draw;
+  HandyAnzeige.Hinweis(8);
 
   if not ScreenPopupError.Visible then
   begin

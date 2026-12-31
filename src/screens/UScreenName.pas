@@ -56,6 +56,7 @@ const
   TemplateLeftX = 14;
   TemplateRightX = 662;
   TemplateW     = 126;
+  HANDY_HINT_Y  = 8;
 
 type
   TScreenName = class(TMenu)
@@ -130,6 +131,10 @@ type
       procedure GenerateAvatars();
       procedure SetPlayerAvatar(Player: integer);
       procedure LoadPlayersFromIni(LoadAvatars: boolean = true);
+
+      // a phone brings name and avatar for a position (see UHandyMikro)
+      procedure HandySpieler(Player: integer; const PName, AvatarMD5: UTF8String);
+      function HandyAnzahl(): integer; // number of players currently selected
   end;
 
 var
@@ -144,6 +149,8 @@ uses
 
   UCommon,
   UGraphic,
+  UHandyAnzeige,
+  UHandyMikro,
   UHelp,
   ULanguage,
   ULog,
@@ -394,6 +401,7 @@ begin
               if (Ini.Name[J-1] <> '') and (Ini.NameTemplate[I] = Ini.Name[J-1]) then
                 Ini.NameTemplateAvatar[I] := Ini.PlayerAvatar[J-1];
           Ini.SaveNameTemplates;
+          HandyMikro.ListenAendern;
 
           LoadPlayersFromIni;
 
@@ -926,6 +934,7 @@ begin
   Ini.NameTemplate[Index]       := PlayerNames[PlayerIndex];
   Ini.NameTemplateAvatar[Index] := AvatarsMD5[PlayerAvatars[PlayerIndex]];
   Ini.SaveNameTemplates;
+  HandyMikro.ListenAendern;
   AudioPlayback.PlaySound(SoundLib.Option);
 end;
 
@@ -987,6 +996,30 @@ begin
       Statics[TemplateStatic[I]].Texture.ColB := Col.B;
     end;
   end;
+end;
+
+function TScreenName.HandyAnzahl(): integer;
+begin
+  Result := UIni.IPlayersVals[CountIndex];
+end;
+
+procedure TScreenName.HandySpieler(Player: integer; const PName, AvatarMD5: UTF8String);
+var
+  I: integer;
+begin
+  // a phone on a position beyond the current number of players raises that number
+  if (Player >= UIni.IPlayersVals[CountIndex]) then
+  begin
+    I := CountIndex;
+    while (I < High(UIni.IPlayersVals)) and (UIni.IPlayersVals[I] <= Player) do
+      Inc(I);
+    CountIndex := I;
+    SelectsS[PlayersCount].SetSelectOpt(CountIndex);
+  end;
+  PlayerNames[Player] := PName;
+  PlayerAvatars[Player] := Max(0, GetArrayIndex(AvatarsMD5, AvatarMD5));
+  RefreshPlayers();
+  isScrolling := true;
 end;
 
 procedure TScreenName.LoadPlayersFromIni(LoadAvatars: boolean);
@@ -1273,6 +1306,8 @@ begin
   // and texts
   for I := 0 to High(Text) do
     Text[I].Draw;
+
+  HandyAnzeige.Hinweis(HANDY_HINT_Y);
 
   Result := true;
 end;

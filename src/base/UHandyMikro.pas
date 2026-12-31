@@ -1,0 +1,772 @@
+{* UltraStar Deluxe - Karaoke Game
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * HandyMikro: Telefone als Mikrofone.
+ *
+ * Andockstelle fuer das Plugin plugins/handymikro. Das Hilfsprogramm dort nimmt den Ton
+ * der Telefone entgegen, das Spiel startet es und spricht mit ihm ueber dessen
+ * Standardein- und -ausgabe. Fehlt der Ordner, bleibt diese Unit ohne Wirkung.
+ *
+ * Zeitbezug: Jeder Tonwert traegt den Zeitpunkt seiner Aufnahme (Nummer n = n/48000 s
+ * auf der Uhr von SDL_GetPerformanceCounter). Fuer jeden Platz wartet das Spiel eine feste
+ * Zeit (Verzug), bis auch verspaetete Pakete da sind, und wertet die Toene dann gegen die
+ * Noten vom Aufnahmezeitpunkt (Versatz). Schwankungen im WLAN aendern die Wertung nicht.
+ *}
+
+unit UHandyMikro;
+
+interface
+
+{$IFDEF FPC}
+  {$MODE Delphi}
+{$ENDIF}
+
+{$I switches.inc}
+
+uses
+  Classes,
+  SysUtils,
+  Process,
+  sdl2,
+  UIni,
+  UMusic,
+  Math;
+
+const
+  HANDY_RATE      = 48000;
+  HANDY_RING      = 1 shl 17;   // 2,7 s Ton je Platz
+  HANDY_PROTOKOLL = '1';
+  HANDY_KEIN_TON  = -99;
+  HANDY_PLAETZE   = 6;          // so viele Spieler kennt der Singbildschirm
+
+type
+  TWerte = array of smallint;
+
+  // Tonspeicher, in dem jeder Wert unter seinem Aufnahmezeitpunkt liegt
+  TZeitRing = class
+    private
+      fWerte: TWerte;
+      fHoch:  int64; // erste noch nicht beschriebene Nummer
+    public
+      constructor Create;
+      procedure Schreibe(Start: int64; Quelle: PSmallInt; Anzahl: integer);
+      // Werte vor der Nummer Ende; false = noch nicht (oder nicht mehr) vorhanden
+      function Lies(Ende: int64; Ziel: PSmallInt; Anzahl: integer): boolean;
+      property Hoch: int64 read fHoch;
+  end;
+
+  THandyPlatz = record
+    Aktiv:       boolean;    // ein Telefon liefert gerade Ton
+    Name:        UTF8String;
+    Gesicht:     UTF8String; // MD5 des Avatars
+    App:         boolean;
+    Gemessen:    boolean;    // Versatz beruht auf einem Abgleich
+    Verzug:      integer;    // ms zwischen Aufnahme und Auswertung
+    Versatz:     integer;    // ms, um die spaeter als beim Funkmikrofon gewertet wird
+    Ring:        TZeitRing;
+    Punkte:      integer;    // zuletzt gemeldet
+  end;
+
+  THandyMikro = class
+    private
+      fProzess:   TProcess;
+      fLeser:     TThread;
+      fSperre:    PSDL_Mutex;
+      fZeilen:    TStringList;     // vom Leser, fuer den Hauptthread
+      fEnde:      boolean;         // Hilfsprogramm hat sich beendet
+      fStarts:    integer;
+      fNeustart:  cardinal;
+      fBereit:    boolean;
+      fImLied:    boolean;
+      fLage:      UTF8String;
+      fAnzahl:    integer;
+      fSchwelle:  integer;
+      fSpieler:   array[0..HANDY_PLAETZE-1] of UTF8String;
+      fWartend:   array[0..HANDY_PLAETZE-1] of record Offen: boolean; Name, Gesicht: UTF8String; end;
+      fPunkteZeit: cardinal;
+
+      function  Programm(): UTF8String;
+      procedure Starte;
+      procedure Zeile(const Text: UTF8String);
+      procedure Verarbeite(Felder: TStringList);
+      procedure ListenSenden;
+      procedure SpielerSenden(Alles: boolean);
+      procedure LageSenden;
+      procedure SpielerUebernehmen;
+    public
+      Platz:    array[0..HANDY_PLAETZE-1] of THandyPlatz;
+      Adresse:  UTF8String;
+      Pin:      UTF8String;
+      Fehler:   UTF8String;
+      QR:       array of string;
+
+      constructor Create;
+      destructor Destroy; override;
+
+      // einmal je Bild im Hauptthread
+      procedure Takt;
+
+      function Vorhanden(): boolean;  // Plugin installiert
+      function Ordner(): IInterface;
+      function Aktiv(Spieler: integer): boolean;
+      function Versatz(Spieler: integer): integer;
+
+      // Fuellt Ziel mit den neuesten auswertbaren Werten; false = Telefon nicht zustaendig
+      function Fenster(Spieler: integer; Ziel: PSmallInt; Anzahl: integer): boolean;
+      function TonAb(Spieler: integer; Start: int64; Anzahl: integer; out Werte: TWerte): boolean;
+
+      procedure LiedBeginnt;
+      procedure LiedEndet;
+      procedure TonMelden(Spieler, Soll, Ist: integer; Treffer: boolean);
+      procedure ZeileMelden(Spieler, Wertung: integer);
+      procedure AbgleichMelden(Spieler, Korrektur: integer; const Quelle: UTF8String);
+      procedure ListenAendern; // Spielervorlagen wurden geaendert
+      property ImLied: boolean read fImLied;
+  end;
+
+// aktuelle Zeit als Nummer des Tonwerts, der gerade aufgenommen wird
+function HandyJetzt(): int64;
+function HandyMikro(): THandyMikro;
+procedure HandyMikroBeenden;
+
+implementation
+
+uses
+  UAvatars,
+  UCommon,
+  UDisplay,
+  UGraphic,
+  UMain,
+  ULog,
+  UNote,
+  UPath,
+  UPathUtils,
+  UThemes,
+  UScreenScore,
+  UScreenSingController;
+
+type
+  TLeser = class(TThread)
+    private
+      fBesitzer: THandyMikro;
+    protected
+      procedure Execute; override;
+    public
+      constructor Create(Besitzer: THandyMikro);
+  end;
+
+var
+  Einzig: THandyMikro = nil;
+  Beendet: boolean = false;
+
+function HandyMikro(): THandyMikro;
+begin
+  if (Einzig = nil) and not Beendet then
+    Einzig := THandyMikro.Create;
+  Result := Einzig;
+end;
+
+procedure HandyMikroBeenden;
+begin
+  Beendet := true;
+  FreeAndNil(Einzig);
+end;
+
+function HandyJetzt(): int64;
+begin
+  Result := Trunc(SDL_GetPerformanceCounter() / SDL_GetPerformanceFrequency() * HANDY_RATE);
+end;
+
+{ TZeitRing }
+
+constructor TZeitRing.Create;
+begin
+  inherited;
+  SetLength(fWerte, HANDY_RING);
+end;
+
+procedure TZeitRing.Schreibe(Start: int64; Quelle: PSmallInt; Anzahl: integer);
+var
+  I: int64;
+begin
+  if (Anzahl <= 0) or (Anzahl > HANDY_RING) or (Start < 0) or (Start + Anzahl <= fHoch - HANDY_RING) then
+    Exit;
+
+  // Luecke bis zum neuen Block mit Stille fuellen
+  if (Start - fHoch >= HANDY_RING) then
+    FillChar(fWerte[0], HANDY_RING * SizeOf(smallint), 0)
+  else
+  begin
+    I := fHoch;
+    while (I < Start) do
+    begin
+      fWerte[I and (HANDY_RING-1)] := 0;
+      Inc(I);
+    end;
+  end;
+
+  for I := Start to Start + Anzahl - 1 do
+  begin
+    fWerte[I and (HANDY_RING-1)] := Quelle^;
+    Inc(Quelle);
+  end;
+  if (Start + Anzahl > fHoch) then
+    fHoch := Start + Anzahl;
+end;
+
+function TZeitRing.Lies(Ende: int64; Ziel: PSmallInt; Anzahl: integer): boolean;
+var
+  I: int64;
+begin
+  Result := (Ende <= fHoch) and (Ende - Anzahl > fHoch - HANDY_RING) and (Ende >= Anzahl);
+  if not Result then
+    Exit;
+  for I := Ende - Anzahl to Ende - 1 do
+  begin
+    Ziel^ := fWerte[I and (HANDY_RING-1)];
+    Inc(Ziel);
+  end;
+end;
+
+{ TLeser }
+
+constructor TLeser.Create(Besitzer: THandyMikro);
+begin
+  fBesitzer := Besitzer;
+  FreeOnTerminate := false;
+  inherited Create(false);
+end;
+
+// Liest die Bloecke des Hilfsprogramms: 'H' 'M', Art, Platz, Laenge (4 Byte), Inhalt
+procedure TLeser.Execute;
+var
+  Kopf:   array[0..7] of byte;
+  Inhalt: array of byte;
+  Laenge: cardinal;
+  Start:  int64;
+  Text:   UTF8String;
+
+  function Hole(Ziel: PByte; Anzahl: integer): boolean;
+  var
+    N: integer;
+  begin
+    Result := false;
+    while (Anzahl > 0) do
+    begin
+      N := fBesitzer.fProzess.Output.Read(Ziel^, Anzahl);
+      if (N <= 0) then
+        Exit;
+      Inc(Ziel, N);
+      Dec(Anzahl, N);
+    end;
+    Result := true;
+  end;
+
+begin
+  try
+    while not Terminated and Hole(@Kopf[0], 8) do
+    begin
+      Laenge := LEtoN(PCardinal(@Kopf[4])^);
+      if (Kopf[0] <> Ord('H')) or (Kopf[1] <> Ord('M')) or (Laenge > 1 shl 20) then
+        Break;
+      SetLength(Inhalt, Laenge);
+      if (Laenge > 0) and not Hole(@Inhalt[0], Laenge) then
+        Break;
+
+      SDL_LockMutex(fBesitzer.fSperre);
+      try
+        case Kopf[2] of
+          1: if (Laenge > 8) and (Kopf[3] >= 1) and (Kopf[3] <= HANDY_PLAETZE) then
+             begin
+               Start := LEtoN(PInt64(@Inhalt[0])^);
+               fBesitzer.Platz[Kopf[3]-1].Ring.Schreibe(Start, PSmallInt(@Inhalt[8]), (Laenge - 8) div 2);
+             end;
+          2: if (Laenge > 0) then
+             begin
+               SetString(Text, PAnsiChar(@Inhalt[0]), Laenge);
+               fBesitzer.fZeilen.Add(Text);
+             end;
+        end;
+      finally
+        SDL_UnlockMutex(fBesitzer.fSperre);
+      end;
+    end;
+  except
+    // Hilfsprogramm weg: unten vermerken, Takt kuemmert sich
+  end;
+  fBesitzer.fEnde := true;
+end;
+
+{ THandyMikro }
+
+constructor THandyMikro.Create;
+var
+  I: integer;
+begin
+  inherited;
+  fSperre := SDL_CreateMutex();
+  fZeilen := TStringList.Create;
+  for I := 0 to High(Platz) do
+    Platz[I].Ring := TZeitRing.Create;
+  fAnzahl := -1;
+  fSchwelle := -1;
+  if Vorhanden() then
+    Starte;
+end;
+
+destructor THandyMikro.Destroy;
+var
+  I: integer;
+begin
+  if assigned(fProzess) then
+  begin
+    // Eingabe schliessen: Das Hilfsprogramm beendet sich und damit auch der Leser
+    try
+      fProzess.CloseInput;
+      for I := 1 to 40 do
+      begin
+        if fEnde then
+          Break;
+        SDL_Delay(25);
+      end;
+      if not fEnde then
+        fProzess.Terminate(0);
+    except
+      on E: Exception do
+        Log.LogError('Beenden: ' + E.Message, 'HandyMikro');
+    end;
+  end;
+  if assigned(fLeser) then
+  begin
+    fLeser.WaitFor;
+    FreeAndNil(fLeser);
+  end;
+  FreeAndNil(fProzess);
+  FreeAndNil(fZeilen);
+  for I := 0 to High(Platz) do
+    FreeAndNil(Platz[I].Ring);
+  SDL_DestroyMutex(fSperre);
+  inherited;
+end;
+
+function THandyMikro.Ordner(): IInterface;
+var
+  I: integer;
+  P: IPath;
+begin
+  Result := nil;
+  for I := 0 to PluginPaths.Count - 1 do
+  begin
+    P := IPath(PluginPaths[I]).Append('handymikro');
+    if P.IsDirectory() then
+    begin
+      Result := P;
+      Exit;
+    end;
+  end;
+end;
+
+function THandyMikro.Programm(): UTF8String;
+var
+  P: IPath;
+begin
+  Result := '';
+  P := IPath(Ordner());
+  if (P = nil) then
+    Exit;
+  P := P.Append({$IFDEF MSWINDOWS}'handymikro.exe'{$ELSE}'handymikro'{$ENDIF});
+  if P.IsFile() then
+    Result := P.GetAbsolutePath().ToUTF8();
+end;
+
+function THandyMikro.Vorhanden(): boolean;
+begin
+  Result := assigned(fProzess) or (Programm() <> '');
+end;
+
+procedure THandyMikro.Starte;
+begin
+  Inc(fStarts);
+  fEnde := false;
+  fBereit := false;
+  Fehler := '';
+  try
+    fProzess := TProcess.Create(nil);
+    fProzess.Executable := Programm();
+    fProzess.Parameters.Add('--spiel');
+    fProzess.Options := [poUsePipes, poNoConsole];
+    fProzess.Execute;
+    fLeser := TLeser.Create(Self);
+    Log.LogStatus('Gestartet: ' + fProzess.Executable, 'HandyMikro');
+  except
+    on E: Exception do
+    begin
+      Log.LogError('Start fehlgeschlagen: ' + E.Message, 'HandyMikro');
+      Fehler := E.Message;
+      FreeAndNil(fProzess);
+    end;
+  end;
+end;
+
+procedure THandyMikro.Zeile(const Text: UTF8String);
+var
+  S: UTF8String;
+begin
+  if not assigned(fProzess) or fEnde or not fBereit then
+    Exit;
+  S := Text + #10;
+  try
+    fProzess.Input.WriteBuffer(S[1], Length(S));
+  except
+    fEnde := true;
+  end;
+end;
+
+function Feld(const S: UTF8String): UTF8String;
+begin
+  Result := StringReplace(StringReplace(StringReplace(S, #9, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]), #13, ' ', [rfReplaceAll]);
+end;
+
+procedure THandyMikro.Takt;
+var
+  Neu, Felder: TStringList;
+  I: integer;
+begin
+  if not assigned(fProzess) then
+    Exit;
+
+  if fEnde then
+  begin
+    // Hilfsprogramm unerwartet beendet: bis zu drei Neustarts, sonst Telefone abmelden
+    for I := 0 to High(Platz) do
+      Platz[I].Aktiv := false;
+    if (fNeustart = 0) then
+    begin
+      Log.LogError('Hilfsprogramm hat sich beendet', 'HandyMikro');
+      fNeustart := SDL_GetTicks() + 2000;
+    end;
+    if (fStarts <= 3) and (SDL_GetTicks() > fNeustart) then
+    begin
+      fNeustart := 0;
+      fLeser.WaitFor;
+      FreeAndNil(fLeser);
+      FreeAndNil(fProzess);
+      Starte;
+    end;
+    Exit;
+  end;
+
+  Neu := TStringList.Create;
+  Felder := TStringList.Create;
+  try
+    SDL_LockMutex(fSperre);
+    Neu.Assign(fZeilen);
+    fZeilen.Clear;
+    SDL_UnlockMutex(fSperre);
+
+    for I := 0 to Neu.Count - 1 do
+    begin
+      Felder.Clear;
+      Felder.StrictDelimiter := true;
+      Felder.QuoteChar := #0;
+      Felder.Delimiter := #9;
+      Felder.DelimitedText := Neu[I];
+      while (Felder.Count < 9) do
+        Felder.Add('');
+      Verarbeite(Felder);
+    end;
+  finally
+    Neu.Free;
+    Felder.Free;
+  end;
+
+  if fBereit then
+  begin
+    if (fSchwelle <> Ini.ThresholdIndex) then
+    begin
+      fSchwelle := Ini.ThresholdIndex;
+      Zeile('schwelle'#9 + FloatToStr(IThresholdVals[fSchwelle]));
+    end;
+    LageSenden;
+    SpielerSenden(false);
+    SpielerUebernehmen;
+  end;
+end;
+
+procedure THandyMikro.Verarbeite(Felder: TStringList);
+var
+  P, I: integer;
+  War: boolean;
+  NeuVerzug, NeuVersatz: integer;
+begin
+  if (Felder[0] = 'hallo') then
+  begin
+    if (Felder[2] <> HANDY_PROTOKOLL) then
+    begin
+      Fehler := 'Plugin ' + Felder[1] + ' passt nicht zu dieser Spielversion';
+      Log.LogError(Fehler, 'HandyMikro');
+      fStarts := 99;
+      fProzess.CloseInput;
+      Exit;
+    end;
+    fBereit := true;
+    fSchwelle := Ini.ThresholdIndex;
+    Zeile('hallo'#9 + HANDY_PROTOKOLL + #9 + HANDY_PROTOKOLL + #9 + FloatToStr(IThresholdVals[fSchwelle]));
+    ListenSenden;
+    SpielerSenden(true);
+    fLage := '';
+  end
+  else if (Felder[0] = 'adresse') then
+  begin
+    Adresse := StringReplace(Felder[1], 'http://', '', []);
+    Pin := Felder[2];
+    if (Adresse = '') then
+      QR := nil;
+  end
+  else if (Felder[0] = 'qr') then
+  begin
+    while (Felder.Count > 1) and (Felder[Felder.Count-1] = '') do
+      Felder.Delete(Felder.Count-1);
+    SetLength(QR, Felder.Count - 1);
+    for I := 0 to High(QR) do
+      QR[I] := Felder[I+1];
+  end
+  else if (Felder[0] = 'fehler') then
+  begin
+    Fehler := Felder[1];
+    Log.LogError(Fehler, 'HandyMikro');
+    fStarts := 99; // ein Neustart hilft hier nicht
+  end
+  else
+  begin
+    P := StrToIntDef(Felder[1], 0) - 1;
+    if (P < 0) or (P > High(Platz)) then
+      Exit;
+    if (Felder[0] = 'platz') then
+    begin
+      War := Platz[P].Aktiv;
+      Platz[P].Aktiv := (Felder[2] = '1');
+      if not Platz[P].Aktiv then
+        Exit;
+      Platz[P].Name := Felder[3];
+      Platz[P].Gesicht := Felder[4];
+      NeuVerzug := EnsureRange(StrToIntDef(Felder[5], 120), 0, 1000);
+      NeuVersatz := EnsureRange(StrToIntDef(Felder[6], 100), -500, 1000);
+      Platz[P].Gemessen := (Felder[7] = '1');
+      Platz[P].App := (Felder[8] = 'app');
+      // Waehrend des Lieds darf die Wartezeit nur wachsen, sonst wuerden Toene uebersprungen
+      if not (fImLied and War) or (NeuVerzug >= Platz[P].Verzug) then
+      begin
+        Platz[P].Verzug := NeuVerzug;
+        Platz[P].Versatz := NeuVersatz;
+      end;
+    end
+    else if (Felder[0] = 'spieler') then
+    begin
+      fWartend[P].Offen := true;
+      fWartend[P].Name := Felder[2];
+      fWartend[P].Gesicht := Felder[3];
+    end;
+  end;
+end;
+
+procedure THandyMikro.ListenAendern;
+begin
+  ListenSenden;
+end;
+
+procedure THandyMikro.ListenSenden;
+var
+  I: integer;
+begin
+  Zeile('listen');
+  for I := 0 to High(Ini.NameTemplate) do
+    if (Ini.NameTemplate[I] <> '') then
+      Zeile('vorlage'#9 + Feld(Ini.NameTemplate[I]) + #9 + Ini.NameTemplateAvatar[I]);
+  for I := 1 to High(AvatarsList) do
+    Zeile('gesicht'#9 + AvatarsMD5[I] + #9 + AvatarsList[I].GetAbsolutePath().ToUTF8());
+  Zeile('listenende');
+end;
+
+procedure THandyMikro.SpielerSenden(Alles: boolean);
+var
+  I: integer;
+  S: UTF8String;
+  C: TRGB;
+  Geaendert: boolean;
+begin
+  Geaendert := false;
+  for I := 0 to High(fSpieler) do
+  begin
+    C := GetPlayerColor(Ini.PlayerColor[I]);
+    S := IntToStr(I+1) + #9 + Feld(Ini.Name[I]) + #9 + Ini.PlayerAvatar[I] + #9 +
+      Format('#%.2x%.2x%.2x', [Round(EnsureRange(C.R, 0, 1) * 255), Round(EnsureRange(C.G, 0, 1) * 255), Round(EnsureRange(C.B, 0, 1) * 255)]);
+    if Alles or (S <> fSpieler[I]) then
+    begin
+      fSpieler[I] := S;
+      Zeile('spieler'#9 + S);
+      Geaendert := true;
+    end;
+  end;
+  I := PlayersPlay;
+  if (Display.CurrentScreen = @ScreenName) then
+    I := ScreenName.HandyAnzahl();
+  if Geaendert or (I <> fAnzahl) then
+  begin
+    fAnzahl := I;
+    Zeile('anzahl'#9 + IntToStr(I)); // schliesst die Meldung ab
+  end;
+end;
+
+procedure THandyMikro.LageSenden;
+var
+  S: UTF8String;
+  I: integer;
+begin
+  if fImLied and (CurrentSong <> nil) then
+  begin
+    if ScreenSing.Paused then
+      S := 'pause'
+    else
+      S := 'singen';
+    S := S + #9 + Feld(CurrentSong.Artist) + #9 + Feld(CurrentSong.Title);
+  end
+  else
+    S := 'menue'#9#9;
+  if (S <> fLage) then
+  begin
+    fLage := S;
+    Zeile('lage'#9 + S);
+  end;
+
+  if fImLied and (SDL_GetTicks() - fPunkteZeit > 200) then
+  begin
+    fPunkteZeit := SDL_GetTicks();
+    for I := 0 to Min(High(Player), High(Platz)) do
+      if Platz[I].Aktiv and (Platz[I].Punkte <> Player[I].ScoreTotalInt) then
+      begin
+        Platz[I].Punkte := Player[I].ScoreTotalInt;
+        Zeile('punkte'#9 + IntToStr(I+1) + #9 + IntToStr(Platz[I].Punkte) + #9'-1');
+      end;
+  end;
+end;
+
+// Name und Gesicht vom Telefon ins Spiel uebernehmen, sobald der Bildschirm es zulaesst
+procedure THandyMikro.SpielerUebernehmen;
+var
+  I: integer;
+  Neu: boolean;
+begin
+  if fImLied or assigned(Display.NextScreen) then
+    Exit;
+  Neu := false;
+  for I := 0 to High(fWartend) do
+  begin
+    if not fWartend[I].Offen then
+      Continue;
+    if (Display.CurrentScreen = @ScreenName) then
+    begin
+      fWartend[I].Offen := false;
+      ScreenName.HandySpieler(I, fWartend[I].Name, fWartend[I].Gesicht);
+    end
+    else if (Display.CurrentScreen = @ScreenSong) or (Display.CurrentScreen = @ScreenMain) then
+    begin
+      fWartend[I].Offen := false;
+      if (Ini.Name[I] = fWartend[I].Name) and (Ini.PlayerAvatar[I] = fWartend[I].Gesicht) then
+        Continue;
+      Ini.Name[I] := fWartend[I].Name;
+      Ini.PlayerAvatar[I] := fWartend[I].Gesicht;
+      Neu := Neu or (I < PlayersPlay);
+      Ini.SaveNames;
+      Ini.SavePlayerAvatars;
+    end;
+  end;
+  if Neu then
+  begin
+    // wie beim Verlassen der Spielerauswahl: Singbildschirm mit neuen Gesichtern aufbauen
+    ScreenName.LoadPlayersFromIni;
+    ScreenScore.Free;
+    ScreenSing.Free;
+    ScreenScore := TScreenScore.Create;
+    ScreenSing  := TScreenSingController.Create;
+  end;
+end;
+
+function THandyMikro.Aktiv(Spieler: integer): boolean;
+begin
+  Result := (Spieler >= 0) and (Spieler <= High(Platz)) and Platz[Spieler].Aktiv;
+end;
+
+function THandyMikro.Versatz(Spieler: integer): integer;
+begin
+  if fImLied and Aktiv(Spieler) then
+    Result := Platz[Spieler].Versatz
+  else
+    Result := 0;
+end;
+
+function THandyMikro.Fenster(Spieler: integer; Ziel: PSmallInt; Anzahl: integer): boolean;
+var
+  Ende: int64;
+begin
+  Result := fImLied and Aktiv(Spieler);
+  if not Result then
+    Exit;
+  Ende := HandyJetzt() - int64(Platz[Spieler].Verzug) * HANDY_RATE div 1000;
+  SDL_LockMutex(fSperre);
+  try
+    // Kurzer Aussetzer: lieber die letzten vorhandenen Werte als Stille
+    if (Ende > Platz[Spieler].Ring.Hoch) and (Ende - Platz[Spieler].Ring.Hoch < HANDY_RATE * 80 div 1000) then
+      Ende := Platz[Spieler].Ring.Hoch;
+    if not Platz[Spieler].Ring.Lies(Ende, Ziel, Anzahl) then
+      FillChar(Ziel^, Anzahl * SizeOf(smallint), 0);
+  finally
+    SDL_UnlockMutex(fSperre);
+  end;
+end;
+
+function THandyMikro.TonAb(Spieler: integer; Start: int64; Anzahl: integer; out Werte: TWerte): boolean;
+begin
+  SetLength(Werte, Anzahl);
+  SDL_LockMutex(fSperre);
+  Result := Platz[Spieler].Ring.Lies(Start + Anzahl, @Werte[0], Anzahl);
+  SDL_UnlockMutex(fSperre);
+end;
+
+procedure THandyMikro.LiedBeginnt;
+var
+  I: integer;
+begin
+  fImLied := true;
+  for I := 0 to High(Platz) do
+    Platz[I].Punkte := -1;
+end;
+
+procedure THandyMikro.LiedEndet;
+begin
+  if not fImLied then
+    Exit;
+  fPunkteZeit := 0;
+  LageSenden; // letzte Punkte
+  fImLied := false;
+end;
+
+procedure THandyMikro.TonMelden(Spieler, Soll, Ist: integer; Treffer: boolean);
+begin
+  if Aktiv(Spieler) then
+    Zeile('ton'#9 + IntToStr(Spieler+1) + #9 + IntToStr(Soll) + #9 + IntToStr(Ist) + #9 + IntToStr(Ord(Treffer)));
+end;
+
+procedure THandyMikro.ZeileMelden(Spieler, Wertung: integer);
+begin
+  if Aktiv(Spieler) then
+    Zeile('punkte'#9 + IntToStr(Spieler+1) + #9 + IntToStr(Player[Spieler].ScoreTotalInt) + #9 + IntToStr(Wertung));
+end;
+
+procedure THandyMikro.AbgleichMelden(Spieler, Korrektur: integer; const Quelle: UTF8String);
+begin
+  Zeile('abgleich'#9 + IntToStr(Spieler+1) + #9 + IntToStr(Korrektur) + #9 + Quelle);
+end;
+
+end.

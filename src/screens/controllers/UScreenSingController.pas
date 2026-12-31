@@ -184,7 +184,7 @@ type
     procedure Finish; virtual;
     procedure Pause; // toggle pause
     procedure UpdateMedleyStats(medley_end: boolean);
-    procedure OnSentenceEnd(Track: integer; SentenceIndex: cardinal);     // for linebonus + singbar
+    procedure OnSentenceEnd(Track: integer; SentenceIndex: cardinal; PlayerIndex: integer); // for linebonus + singbar
     procedure OnSentenceChange(Track: integer; SentenceIndex: cardinal);  // for golden notes
     property CountIn: boolean read fCountIn write fCountIn;
     property FirstNote: real read fFirstNote;
@@ -205,6 +205,7 @@ uses
   UDLLManager,
   UDraw,
   UGraphic,
+  UHandyMikro,
   UHelp,
   ULanguage,
   ULog,
@@ -1274,6 +1275,7 @@ begin
   LyricsState.UpdateBeats();
 
   // prepare and start voice-capture
+  HandyMikro.LiedBeginnt;
   AudioInput.CaptureStart;
 
   // main text
@@ -1627,6 +1629,7 @@ var
 begin
   Log.LogStatus('TScreenSingController.Finish', 'TScreenSingController.Finish');
   AudioInput.CaptureStop;
+  HandyMikro.LiedEndet;
   AudioPlayback.Stop;
   AudioPlayback.SetSyncSource(nil);
 
@@ -1764,9 +1767,8 @@ begin
 
 end;
 
-procedure TScreenSingController.OnSentenceEnd(Track: integer; SentenceIndex: cardinal); //ToDo: split and redo
+procedure TScreenSingController.OnSentenceEnd(Track: integer; SentenceIndex: cardinal; PlayerIndex: integer); //ToDo: split and redo
 var
-  PlayerIndex: byte;
   CurrentPlayer: PPLayer;
   CurrentScore: real;
   Line:      PLine;
@@ -1792,7 +1794,7 @@ begin
   // Note: ScoreValue is the sum of all note values of the song
   MaxLineScore := MaxSongScore * (Line.ScoreValue / CurrentSong.Tracks[Track].ScoreValue);
 
-  for PlayerIndex := 0 to High(Player) do
+  if (PlayerIndex <= High(Player)) then
   begin
     if (not CurrentSong.isDuet) or (PlayerIndex mod 2 = Track) or (PlayersPlay = 1)then
     begin
@@ -1829,6 +1831,7 @@ begin
       // spawn rating pop-up
       Rating := Round(LinePerfection * MAX_LINE_RATING);
       Scores.SpawnPopUp(PlayerIndex, Rating, CurrentPlayer.ScoreTotalInt);
+      HandyMikro.ZeileMelden(PlayerIndex, Rating);
 
       // PerfectLineTwinkle (effect), part 1
       if Ini.EffectSing = 1 then
@@ -1844,11 +1847,8 @@ begin
   begin
     GoldenRec.SpawnPerfectLineTwinkle;
 
-    for PlayerIndex := 0 to High(Player) do
-    begin
-      CurrentPlayer := @Player[PlayerIndex];
-      CurrentPlayer.LastSentencePerfect := false;
-    end;
+    if (PlayerIndex <= High(Player)) then
+      Player[PlayerIndex].LastSentencePerfect := false;
   end;
 
 end;

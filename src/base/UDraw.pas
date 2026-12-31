@@ -772,8 +772,8 @@ begin
           Rec.Right := Left + (Start + Duration - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * TempR - NotesW[PlayerIndex] - 0.5;
 
           // new
-          if (Start + Duration - 1 = LyricsState.CurrentBeatD) then
-            Rec.Right := Rec.Right - (1-Frac(LyricsState.MidBeatD)) * TempR;
+          if (Start + Duration - 1 = LyricsState.CurrentBeatP[PlayerIndex]) then
+            Rec.Right := Rec.Right - (1-Frac(LyricsState.MidBeatP[PlayerIndex])) * TempR;
 
           // the left note is more right than the right note itself, sounds weird - so we fix that xD
           if Rec.Right <= Rec.Left then
@@ -827,7 +827,7 @@ begin
           if Perfect and (Ini.EffectSing=1) then
           begin
             //A := 1 - 2*(LyricsState.GetCurrentTime() - GetTimeFromBeat(Start + Duration));
-            if not (Start + Duration - 1 = LyricsState.CurrentBeatD) then
+            if not (Start + Duration - 1 = LyricsState.CurrentBeatP[PlayerIndex]) then
             begin
               //Star animation counter
               //inc(Starfr);
