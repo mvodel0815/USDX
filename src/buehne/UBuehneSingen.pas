@@ -84,6 +84,7 @@ type
       Best: array[0..IMaxPlayerCount - 1] of integer;  // Highscore des Liedes in der Stufe des Spielers
       constructor Create;
       procedure NeuesLied;
+      procedure Pause;
       {* am Ende jeder Zeile, aus TScreenSingController.OnSentenceEnd *}
       procedure ZeileFertig(P, Spurnummer, Zeile, Wert: integer; Vollstaendig: boolean);
       procedure Draw;
@@ -103,6 +104,7 @@ uses
   UDataBase,
   UDraw,
   UGraphic,
+  ULanguage,
   UMusic,
   UNote,
   UParty,
@@ -808,6 +810,15 @@ var
 begin
   Glas.Greif;
   E := Aus3((Glas.Zeit - fBeginn - 0.1) / 0.7);
+  // nach der letzten Zeile verschwindet die Tafel mit dem Text
+  Oben := Quelle.GetUpperLine;
+  if Assigned(Oben) and (Length(Oben.Words) > 0) and Oben.LastLine then
+  begin
+    Letztes := @Oben.Words[High(Oben.Words)];
+    E := E * Klem(1 - (LyricsState.MidBeat - Letztes.Start - Letztes.Length - 4) / 15);
+  end;
+  if E <= 0.01 then
+    Exit;
   M := Ver(Ein, 0, MitteY + Sign(MitteY) * 120 * (1 - E));
   Glas.Schatten(Ver(M, 0, 22, -8), B - 38, Hoehe - 16, Min(60, Hoehe / 2), 60, 0.6 * E);
   St := VOR;
@@ -834,7 +845,6 @@ begin
     Exit;
   end;
 
-  Oben := Quelle.GetUpperLine;
   Unten := Quelle.GetLowerLine;
   if Oben = nil then
     Exit;
@@ -949,6 +959,25 @@ begin
     Glas.Flaeche(Ver(Ein, X0 + V * L, Y, 1), 18, 18, 9, WEISS, E);
   end;
   Glas.Zahl(ZeitText, Ein, 864, Y + 11, 32, 1, WEISS, 0.95 * E);
+end;
+
+procedure TBuehneSingen.Pause;
+var
+  M: TMat;
+  St: TStil;
+begin
+  Glas.Beginne;
+  Glas.Flaeche(Ein, 1920, 1080, 0, SCHWARZ, 0.45);
+  Glas.Greif;
+  M := Ver(Ein, 0, -40, 30);
+  Glas.Schatten(Ver(M, 0, 26, -10), 600, 240, 70, 70, 0.7);
+  St := VOR;
+  St.Fase := 34; St.Brech := 130; St.Lod := 4.8; St.Deck := 0.14; St.Ton := Buehne.Skin.Glas; St.Glanz := 0.25; St.Schein := Buehne.Lauf(6);
+  Glas.Platte(M, 640, 250, 70, St);
+  Glas.Flaeche(Ver(M, -232, 0, 16), 28, 104, 12, WEISS);
+  Glas.Flaeche(Ver(M, -184, 0, 16), 28, 104, 12, WEISS);
+  Glas.Text(Language.Translate('BUEHNE_PAUSE'), Ver(M, 0, 0, 20), -128, 38, 108, true, 0, WEISS);
+  Glas.Ende;
 end;
 
 procedure TBuehneSingen.Draw;

@@ -961,7 +961,12 @@ begin
   // draw pausepopup
   // FIXME: this is a workaround that the static is drawn over the lyrics, lines, scores and effects
   // maybe someone could find a better solution
-  if ScreenSing.Paused then
+  if ScreenSing.Paused and BuehneAn and Assigned(BuehneSingen) then
+  begin
+    BuehneSingen.Pause;
+    SDL_Delay(33);
+  end
+  else if ScreenSing.Paused then
   begin
     ScreenSing.Statics[StaticPausePopup].Texture.Z := 1;
     ScreenSing.Statics[StaticPausePopup].Visible := true;
