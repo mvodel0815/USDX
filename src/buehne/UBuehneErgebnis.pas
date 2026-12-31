@@ -203,7 +203,7 @@ begin
   for I := 0 to PlayersPlay - 1 do
     Platz[I] := (I - (Von + Bis) / 2) * Abstand;
   if N = 2 then
-    Verschub := 220;
+    Verschub := 300;
   if (N = 3) and (Sieger >= Von) and (Sieger <= Bis) then
   begin
     J := 0;
@@ -252,11 +252,11 @@ begin
     Kopfzeile := Language.Translate('BUEHNE_GLEICHSTAND')
   else
     Kopfzeile := StringReplace(Language.Translate('BUEHNE_GEWINNT'), '%s', Player[Sieger].Name, []);
-  Glas.TextIn(Kopfzeile, Ein, -856, -408, 84, IfThen(N = 3, 570, 640), true, 0, WEISS, IfThen(PlayersPlay = 1, A, Klem(Seit * 2)));
+  Glas.TextIn(Kopfzeile, Ein, -856, -408, 84, IfThen(N = 3, 570, 590), true, 0, WEISS, IfThen(PlayersPlay = 1, A, Klem(Seit * 2)));
   if Zeile <> '' then
-    Glas.TextIn(Titel + ', ' + Zeile, Ein, -856, -356, 34, IfThen(N = 3, 570, 640), false, 0, HELLGRAU, A)
+    Glas.TextIn(Titel + ', ' + Zeile, Ein, -856, -356, 34, IfThen(N = 3, 570, 590), false, 0, HELLGRAU, A)
   else
-    Glas.TextIn(Titel, Ein, -856, -356, 34, IfThen(N = 3, 570, 640), false, 0, HELLGRAU, A);
+    Glas.TextIn(Titel, Ein, -856, -356, 34, IfThen(N = 3, 570, 590), false, 0, HELLGRAU, A);
 
   // Sieger zuletzt, er steht vorn
   SetLength(Folge, 0);

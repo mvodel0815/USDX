@@ -1171,6 +1171,11 @@ begin
 
   Ini.ReloadNames;
   CountIndex := Ini.Players;
+  // phones already connected in the main menu raise the number of players
+  for I := 0 to UIni.IMaxPlayerCount-1 do
+    if HandyMikro.Aktiv(I) then
+      while (CountIndex < High(UIni.IPlayersVals)) and (UIni.IPlayersVals[CountIndex] <= I) do
+        Inc(CountIndex);
 
   for I := 0 to UIni.IMaxPlayerCount-1 do
   begin
