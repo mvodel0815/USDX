@@ -9,6 +9,9 @@ AENDERN = {
     'DefaultFadeButton': dict(Reflection=0, SelectH=50),
     'OptionsButtonGame': dict(SelectH=50),
     'OptionsTextDescription': dict(Y=131, Size=26), 'EditTextDescription': dict(Y=201, Size=26),
+    # Statistik und Über: eine Tafel mit Rand um den Text
+    'StatMainStatic7': dict(X=26, Y=100, W=548, H=350), 'StatDetailStatic7': dict(X=26, Y=96, W=548, H=424), 'AboutMainStatic7': dict(X=26, Y=100, W=548, H=424),
+    'StatDetailTextPage': dict(Y=104, Color='White'),
     # Songmenü und Suche: mittige Tafel mit größeren Zeilen
     'SongMenuBackground': dict(Alpha=0.45), 'SongMenuStatic1': dict(X=250, Y=120, W=300, H=290), 'SongMenuStatic2': dict(X=274, Y=140),
     'SongMenuTextMenu': dict(X=306, Y=134, Color='White', Size=34),

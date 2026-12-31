@@ -189,7 +189,7 @@ begin
         2: Result := roHinweis;
         3: if StartsStr('dialog', Copy(N, P + 1, 99)) then Result := roDialog;
         4: Result := roDialog;
-        5: Result := roTafel;
+        5: if StartsStr('mainbg2', Copy(N, P + 1, 99)) then Result := roTafel else Result := roLeer; // Kopf- und Fußstreifen gehören zur Tafel
         6: case IndexStr(Copy(N, P + 1, 99), ['songlist', 'title', 'timebarbg', 'timebarsongmenubg', 'currentsong', 'songoptions']) of
              0..5: Result := roTafel;
            end;
