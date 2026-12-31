@@ -136,6 +136,8 @@ type
       // Templates for Names Mod
       NameTeam:       array[0..2] of UTF8String;
       NameTemplate:   array[0..(IMaxPlayerCount-1)] of UTF8String;
+      // avatar (MD5) that belongs to a name template
+      NameTemplateAvatar: array[0..(IMaxPlayerCount-1)] of UTF8String;
 
       // Filename of the opened iniFile
       Filename:       IPath;
@@ -302,6 +304,7 @@ type
       procedure SaveLevel;
       procedure SavePlayerColors;
       procedure SavePlayerAvatars;
+      procedure SaveNameTemplates;
       procedure SavePlayerLevels;
       procedure SaveTeamColors;
       procedure SaveShowWebScore;
@@ -1545,7 +1548,10 @@ begin
   for I := 0 to 2 do
     NameTeam[I] := IniFile.ReadString('NameTeam', 'T'+IntToStr(I+1), 'Team'+IntToStr(I+1));
   for I := 0 to 11 do
+  begin
     NameTemplate[I] := IniFile.ReadString('NameTemplate', 'Name'+IntToStr(I+1), 'Template'+IntToStr(I+1));
+    NameTemplateAvatar[I] := IniFile.ReadString('NameTemplateAvatar', 'Name'+IntToStr(I+1), '');
+  end;
 
   // Players
   Players := ReadArrayIndex(IPlayers, IniFile, 'Game', 'Players', 0);
@@ -2267,6 +2273,26 @@ begin
   finally
     IniFile.Free;
   end;
+end;
+
+// Saves names and avatars of the templates F1..F12. The file time is remembered,
+// otherwise ReloadNames would take this for an external change and reset the player screen.
+procedure TIni.SaveNameTemplates;
+var
+  IniFile: TIniFile;
+  I: integer;
+begin
+  IniFile := TSafeIniFile.Create(Filename.ToNative, 'TIni.SaveNameTemplates');
+  try
+    for I := 0 to 11 do
+    begin
+      IniFile.WriteString('NameTemplate', 'Name' + IntToStr(I+1), NameTemplate[I]);
+      IniFile.WriteString('NameTemplateAvatar', 'Name' + IntToStr(I+1), NameTemplateAvatar[I]);
+    end;
+  finally
+    IniFile.Free;
+  end;
+  LastReadNames := FileAge(Filename.ToNative);
 end;
 
 procedure TIni.SavePlayerLevels;

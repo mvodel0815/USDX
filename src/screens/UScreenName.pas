@@ -49,6 +49,14 @@ uses
   sdl2,
   md5;
 
+const
+  TemplateCount = 12;   // F1..F12
+  TemplateTop   = 304;  // position of the template list (800x600 raster)
+  TemplateRow   = 38;
+  TemplateLeftX = 14;
+  TemplateRightX = 662;
+  TemplateW     = 126;
+
 type
   TScreenName = class(TMenu)
     private
@@ -85,6 +93,16 @@ type
       APlayerColor: array of integer;
 
       PlayerAvatarButton: array of integer;
+
+      // list of the templates F1..F12, left and right of the avatars
+      TemplateStatic: array [0..TemplateCount-1] of integer;
+      TemplateText:   array [0..TemplateCount-1] of integer;
+
+      TemplateShown:  array [0..TemplateCount-1] of integer; // avatar currently shown, -1 = none yet
+
+      procedure ApplyTemplate(Index: integer);
+      procedure StoreTemplate(Index: integer);
+      procedure RefreshTemplates;
 
     public
       Goto_SingScreen: boolean; //If true then next Screen in SingScreen
@@ -225,6 +243,19 @@ begin
         ParseInput(SDLK_RIGHT, 0, true);
       end;
 
+      // click on a template (F1..F12)
+      if (MouseButton = SDL_BUTTON_LEFT) then
+        for I := 0 to TemplateCount-1 do
+          if (Text[TemplateText[I]].Visible) and
+             (X >= TemplateLeftX + (I div 6) * (TemplateRightX - TemplateLeftX)) and
+             (X <= TemplateLeftX + (I div 6) * (TemplateRightX - TemplateLeftX) + TemplateW) and
+             (Y >= TemplateTop + (I mod 6) * TemplateRow) and
+             (Y < TemplateTop + (I mod 6 + 1) * TemplateRow) then
+          begin
+            ApplyTemplate(I);
+            Exit;
+          end;
+
       // click for change player profile
       for I := 0 to 5 do
       begin
@@ -249,38 +280,23 @@ begin
   case PressedKey of
     // Templates for Names Mod
     SDLK_F1, SDLK_F2, SDLK_F3, SDLK_F4, SDLK_F5, SDLK_F6, SDLK_F7, SDLK_F8, SDLK_F9, SDLK_F10, SDLK_F11, SDLK_F12:
-     if (Button[PlayerName].Selected) then
-     begin
-       SuppressKey := true;
-     end
-     else
-     begin
-       Result := false;
-     end;
+     // templates work on the whole screen, not only while the name is selected
+     SuppressKey := true;
   end;
 end;
 
 function TScreenName.ParseInput(PressedKey: cardinal; CharCode: UCS4Char; PressedDown: boolean): boolean;
   var
-    I: integer;
+    I, J: integer;
     SDL_ModState: word;
 
   procedure HandleNameTemplate(const index: integer);
-  var
-    isAlternate: boolean;
   begin
-    isAlternate := (SDL_ModState = KMOD_LSHIFT) or (SDL_ModState = KMOD_RSHIFT);
-    isAlternate := isAlternate or (SDL_ModState = KMOD_LALT); // legacy key combination
-
-    if isAlternate then
-    begin
-      Ini.NameTemplate[index] := Button[PlayerName].Text[0].Text;
-    end
+    // Shift (or Alt, legacy key combination) saves, otherwise the template is applied
+    if (SDL_ModState = KMOD_LSHIFT) or (SDL_ModState = KMOD_RSHIFT) or (SDL_ModState = KMOD_LALT) then
+      StoreTemplate(index)
     else
-    begin
-      Button[PlayerName].Text[0].Text := Ini.NameTemplate[index];
-      PlayerNames[PlayerIndex] := Button[PlayerName].Text[0].Text;
-    end;
+      ApplyTemplate(index);
   end;
 
 begin
@@ -371,6 +387,13 @@ begin
 
             Ini.PlayerAvatar[I-1] := AvatarsMD5[PlayerAvatars[I-1]];
           end;
+
+          // the avatar a player leaves this screen with becomes the avatar of his template
+          for I := 0 to TemplateCount-1 do
+            for J := 1 to UIni.IPlayersVals[CountIndex] do
+              if (Ini.Name[J-1] <> '') and (Ini.NameTemplate[I] = Ini.Name[J-1]) then
+                Ini.NameTemplateAvatar[I] := Ini.PlayerAvatar[J-1];
+          Ini.SaveNameTemplates;
 
           LoadPlayersFromIni;
 
@@ -804,6 +827,17 @@ begin
 
   GenerateAvatars();
 
+  for I := 0 to TemplateCount-1 do
+  begin
+    TemplateStatic[I] := AddStatic(
+      TemplateLeftX + (I div 6) * (TemplateRightX - TemplateLeftX), TemplateTop + (I mod 6) * TemplateRow,
+      24, 32, PATH_NONE);
+    TemplateText[I] := AddText(
+      TemplateLeftX + (I div 6) * (TemplateRightX - TemplateLeftX) + 30, TemplateTop + (I mod 6) * TemplateRow + 6,
+      0, 0, 18, 1, 1, 1, '');
+    TemplateShown[I] := -1;
+  end;
+
   NumVisibleAvatars := Theme.Name.PlayerScrollAvatar.NumAvatars;
   DistanceVisibleAvatars := Theme.Name.PlayerScrollAvatar.DistanceAvatars;
 
@@ -843,6 +877,118 @@ begin
 end;
 
 // sets up Player and the avatar textures from the player settings in Ini
+// Puts name and avatar of a template on the current player and goes on to the next one,
+// so F2, F1, Return is enough for a duet. The color stays with the position (= microphone).
+procedure TScreenName.ApplyTemplate(Index: integer);
+var
+  I, Count, OldAvatar, NewAvatar: integer;
+  OldName: UTF8String;
+begin
+  if (Ini.NameTemplate[Index] = '') then
+    Exit;
+
+  Count     := UIni.IPlayersVals[CountIndex];
+  OldName   := PlayerNames[PlayerIndex];
+  OldAvatar := PlayerAvatars[PlayerIndex];
+  NewAvatar := GetArrayIndex(AvatarsMD5, Ini.NameTemplateAvatar[Index]);
+  if (NewAvatar < 0) then
+    NewAvatar := 0;
+
+  // already chosen for someone else: both change places
+  for I := 0 to Count-1 do
+    if (I <> PlayerIndex) and (PlayerNames[I] = Ini.NameTemplate[Index]) then
+    begin
+      NewAvatar        := PlayerAvatars[I];
+      PlayerNames[I]   := OldName;
+      PlayerAvatars[I] := OldAvatar;
+      Text[PlayerCurrentText[I]].Text := OldName;
+      SetPlayerAvatar(I);
+      break;
+    end;
+
+  PlayerNames[PlayerIndex]   := Ini.NameTemplate[Index];
+  PlayerAvatars[PlayerIndex] := NewAvatar;
+  Text[PlayerCurrentText[PlayerIndex]].Text := PlayerNames[PlayerIndex];
+  SetPlayerAvatar(PlayerIndex);
+
+  if (Count > 1) then
+    PlayerIndex := (PlayerIndex + 1) mod Count;
+
+  RefreshProfile();
+  AvatarTarget := PlayerAvatars[PlayerIndex];
+  isScrolling  := true;
+  AudioPlayback.PlaySound(SoundLib.Change);
+end;
+
+// Saves name and avatar of the current player as template
+procedure TScreenName.StoreTemplate(Index: integer);
+begin
+  Ini.NameTemplate[Index]       := PlayerNames[PlayerIndex];
+  Ini.NameTemplateAvatar[Index] := AvatarsMD5[PlayerAvatars[PlayerIndex]];
+  Ini.SaveNameTemplates;
+  AudioPlayback.PlaySound(SoundLib.Option);
+end;
+
+// Shows avatar, key and name of all templates; chosen ones in the color of their player
+procedure TScreenName.RefreshTemplates;
+var
+  I, J, Avatar: integer;
+  X, Y: real;
+  Col: TRGB;
+  Tex: integer;
+begin
+  for I := 0 to TemplateCount-1 do
+  begin
+    Text[TemplateText[I]].Visible     := (Ini.NameTemplate[I] <> '');
+    Statics[TemplateStatic[I]].Visible := Text[TemplateText[I]].Visible;
+    if not Text[TemplateText[I]].Visible then
+      Continue;
+
+    Avatar := GetArrayIndex(AvatarsMD5, Ini.NameTemplateAvatar[I]);
+    if (Avatar < 0) then
+      Avatar := 0;
+
+    Col.R := 0.86; Col.G := 0.88; Col.B := 0.92;
+    for J := 0 to UIni.IPlayersVals[CountIndex]-1 do
+      if (PlayerNames[J] = Ini.NameTemplate[I]) then
+      begin
+        Col := GetPlayerLightColor(Num[J]);
+        // a face just chosen but not saved yet is shown as well
+        Avatar := PlayerAvatars[J];
+      end;
+
+    Text[TemplateText[I]].Text := 'F' + IntToStr(I+1) + '  ' + Ini.NameTemplate[I];
+    Text[TemplateText[I]].ColR := Col.R;
+    Text[TemplateText[I]].ColG := Col.G;
+    Text[TemplateText[I]].ColB := Col.B;
+
+    if (TemplateShown[I] <> Avatar) then
+    begin
+      X := TemplateLeftX + (I div 6) * (TemplateRightX - TemplateLeftX);
+      Y := TemplateTop + (I mod 6) * TemplateRow;
+      Tex := TemplateStatic[I];
+      Statics[Tex].Texture.Free;
+      if (Avatar = 0) then
+        Statics[Tex].Texture := NoAvatarTexture[1].Clone
+      else
+        Statics[Tex].Texture := Button[PlayerAvatarButton[Avatar]].Texture.Clone;
+      Statics[Tex].Texture.X := X;
+      Statics[Tex].Texture.Y := Y;
+      Statics[Tex].Texture.W := 24;
+      Statics[Tex].Texture.H := 32;
+      Statics[Tex].Texture.Z := 0.9;
+      Statics[Tex].Texture.Int := 1;
+      TemplateShown[I] := Avatar;
+    end;
+    if (Avatar = 0) then
+    begin
+      Statics[TemplateStatic[I]].Texture.ColR := Col.R;
+      Statics[TemplateStatic[I]].Texture.ColG := Col.G;
+      Statics[TemplateStatic[I]].Texture.ColB := Col.B;
+    end;
+  end;
+end;
+
 procedure TScreenName.LoadPlayersFromIni(LoadAvatars: boolean);
 var
   I:           integer;
@@ -1106,6 +1252,7 @@ begin
   end;
 
   SetAvatarScroll;
+  RefreshTemplates;
 
   // set current name = name in list
   Text[PlayerCurrentText[PlayerIndex]].Text := Button[PlayerName].Text[0].Text;
