@@ -72,6 +72,7 @@ type
       fAnalysisDecimation: integer;
       fDecimationSum:      integer;
       fDecimationCount:    integer;
+      fAnalysisRate:       double; // sample rate of the data in AnalysisBuffer
 
       function GetToneString: string; // converts a tone to its string representation;
 
@@ -84,6 +85,8 @@ type
       procedure SetFrequenciesAndDelays;
       // we call it to analyze sound by checking AMDF
       function AnalyzePitch(PDA: TPDAType): boolean;
+      // fills the analysis buffer from a phone if one sings for this player
+      function FetchPhone(): boolean;
       // use this to check one frequency by AMDF
       function AverageMagnitudeDifference(): TCorrelationArray;
       function CircularAverageMagnitudeDifference(): TCorrelationArray;
@@ -93,6 +96,7 @@ type
       AnalysisBufferSize: integer; // number of samples of BufferArray to analyze
 
       LogBuffer:   TMemoryStream;              // full buffer
+      PlayerIndex: integer;                    // -1: not bound to a player (preview)
 
       // pitch detection
       // TODO: remove ToneValid, set Tone/ToneAbs=-1 if invalid instead
@@ -115,6 +119,7 @@ type
       procedure UnlockAnalysisBuffer();
 
       function MaxSampleVolume: single;
+      property AnalysisRate: double READ fAnalysisRate;
       property ToneString: string READ GetToneString;
       property AudioFormat: TAudioFormatInfo READ fAudioFormat;
   end;
@@ -222,14 +227,21 @@ type
       procedure CheckDevices; virtual;
   end;
 
+  // sees all samples of the local mics (used to measure the delay of the phones)
+  TCaptureListener = procedure(Player: integer; Samples: PSmallInt; Count: integer; SampleRate: double) of object;
+
   TSmallIntArray = array [0..(MaxInt div SizeOf(SmallInt))-1] of SmallInt;
   PSmallIntArray = ^TSmallIntArray;
 
   function AudioInputProcessor(): TAudioInputProcessor;
 
+var
+  CaptureListener: TCaptureListener = nil;
+
 implementation
 
 uses
+  UHandyMikro,
   ULog,
   UNote;
 
@@ -290,6 +302,8 @@ begin
   fAnalysisBufferLock := SDL_CreateMutex();
   AnalysisBufferSize := Length(AnalysisBuffer);
   fAnalysisDecimation := 1;
+  fAnalysisRate := 44100;
+  PlayerIndex := -1;
 end;
 
 destructor TCaptureBuffer.Destroy;
@@ -351,6 +365,9 @@ begin
   Samples := PSmallIntArray(Buffer);
   SampleCount := BufferSize div SizeOf(SmallInt);
 
+  if Assigned(CaptureListener) and (PlayerIndex >= 0) then
+    CaptureListener(PlayerIndex, PSmallInt(Buffer), SampleCount, AudioFormat.SampleRate);
+
   // average high capture rates down (see fAnalysisDecimation)
   if (fAnalysisDecimation > 1) then
   begin
@@ -410,6 +427,11 @@ begin
   end;
 end;
 
+function TCaptureBuffer.FetchPhone(): boolean;
+begin
+  Result := (PlayerIndex >= 0) and HandyMikro.Fenster(PlayerIndex, @AnalysisBuffer[0], Length(AnalysisBuffer));
+end;
+
 procedure TCaptureBuffer.AnalyzeBuffer;
 var
   Volume:      single;
@@ -423,6 +445,12 @@ begin
 
   LockAnalysisBuffer();
   try
+    if FetchPhone() then
+      fAnalysisRate := HANDY_RATE
+    else if Assigned(fAudioFormat) then
+      fAnalysisRate := AudioFormat.SampleRate / fAnalysisDecimation
+    else
+      Exit; // neither a mic nor a phone
 
     // find maximum volume across the analysis buffer
     MaxVolume := 0;
@@ -469,10 +497,7 @@ end;
 procedure TCaptureBuffer.SetFrequenciesAndDelays;
 var
   ToneIndex:    integer;
-  AnalysisRate: double;
 begin
-  // sample rate of the data in AnalysisBuffer
-  AnalysisRate := AudioFormat.SampleRate / fAnalysisDecimation;
   for ToneIndex := 0 to NumHalftones-1 do
   begin
     // Freq(ToneIndex) = 440 Hz * 2^((ToneIndex-33)/12) --> Freq(ToneIndex=0) = 65.4064 Hz = C2
@@ -683,7 +708,10 @@ begin
   inherited;
   SetLength(Sound, UIni.IMaxPlayerCount);
   for i := 0 to High(Sound) do
+  begin
     Sound[i] := TCaptureBuffer.Create;
+    Sound[i].PlayerIndex := i;
+  end;
 end;
 
 destructor TAudioInputProcessor.Destroy;
@@ -851,6 +879,8 @@ begin
   Result := 0;
   for I := 0 to High(PlayerState) do
   begin
+    if HandyMikro.Aktiv(I) then
+      PlayerState[I] := true;
     if (PlayerState[I] = false) then
     begin
       Result := I + 1;
@@ -882,7 +912,8 @@ begin
     for ChannelIndex := 0 to High(Ini.InputDeviceConfig[CfgIndex].ChannelToPlayerMap) do
     begin
       Player := Ini.InputDeviceConfig[CfgIndex].ChannelToPlayerMap[ChannelIndex];
-      if (Player >= 1) and (Player <= PlayerCount) then
+      // somebody who sings with a phone does not miss his local mic
+      if (Player >= 1) and (Player <= PlayerCount) and not HandyMikro.Aktiv(Player - 1) then
         Used := true;
     end;
     if not Used then
@@ -923,7 +954,7 @@ begin
     for ChannelIndex := 0 to High(DeviceCfg.ChannelToPlayerMap) do
     begin
       Player := DeviceCfg.ChannelToPlayerMap[ChannelIndex];
-      if (Player >= 1) and (Player <= PlayerCount) and (Player <= 32) then
+      if (Player >= 1) and (Player <= PlayerCount) and (Player <= 32) and not HandyMikro.Aktiv(Player - 1) then
         Result := Result or (cardinal(1) shl (Player - 1));
     end;
   end;

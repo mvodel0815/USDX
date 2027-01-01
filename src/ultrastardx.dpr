@@ -190,6 +190,8 @@ uses
   UMain             in 'base\UMain.pas',
   UDraw             in 'base\UDraw.pas',
   URecord           in 'base\URecord.pas',
+  UHandyMikro       in 'base\UHandyMikro.pas',
+  UHandyAnzeige     in 'screens\UHandyAnzeige.pas',
   UTime             in 'base\UTime.pas',
   USong             in 'base\USong.pas',
   USongs            in 'base\USongs.pas',

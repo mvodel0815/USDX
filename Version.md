@@ -1,5 +1,40 @@
 # Versionen
 
+## Rampenlicht 1.3.0 – 01.01.2027
+
+Handys nach dem ersten Praxistest überarbeitet (Modul HandyMikro 1.2.0).
+
+**Spiel**
+- Kachel „Handys“ steht im Hauptmenü neben der Jukebox, mit Zahl der verbundenen Handys
+- Die Spielerzahl bestimmt allein der PC. Ein Handy legt keine Spieler mehr an, freigegeben sind nur die eingestellten Plätze.
+- Laufzeitmessung lässt sich am Handy starten und gilt dann nur für dieses Handy
+
+**Handy**
+- Empfangsbalken oben, Zahnrad mit Latenz und Verbindung, App-Download neben dem Hell/Dunkel-Schalter
+- Noten laufen von rechts auf die Mitte zu, der Strich zeigt den Abtastzeitpunkt, goldene Noten sind gold
+- Auto-Knopf am Pegel: gleicht die Lautstärke beim Singen an die Funkmikrofone an
+- Tippen auf Gesicht oder Platz öffnet die Auswahl, die Zurück-Taste führt wieder zum Singen
+- Quellcode des Moduls liegt jetzt im Ordner `handymikro` dieses Repositorys
+- Entfallen: Knopf „Platz ändern“ (ersetzt durch Tippen auf Gesicht oder Platz), Textzeile „Laufzeit justieren“ (jetzt hinter dem Zahnrad)
+
+## Rampenlicht 1.2.0 – 01.01.2027
+
+Modul HandyMikro eingebaut: Handys singen als Mikrofon mit, auch gemischt mit Funkmikrofonen.
+
+**Handys**
+- Bis zu sechs Handys auf den Plätzen P1 bis P6, im Browser oder mit der Android-App
+- Anzeige mit QR-Code und allen Plätzen über die Kachel „Mit dem Handy mitsingen“ im Hauptmenü, „Handys“ in der Spielerauswahl oder Strg+H
+- Name und Gesicht aus der Spielerliste, Punkte und Notenanzeige am Handy
+- Spiel, Browserseite und App im Aussehen von Rampenlicht
+
+**Laufzeit je Handy**
+- Jedes Handy hat seinen eigenen Ausgleich, der für dieses Gerät gespeichert bleibt
+- Automatisch gemessen mit „Laufzeit messen“, von Hand in Schritten von 5 ms am Handy oder in der Anzeige des Spiels
+
+**Wertung**
+- Jeder Spieler hat seinen eigenen Takt, damit ein Handy später ausgewertet werden kann als ein Funkmikrofon. Ohne Handy rechnet das Spiel wie zuvor.
+- Wer mit dem Handy singt, bekommt keinen Hinweis auf ein fehlendes Funkmikrofon
+
 ## Rampenlicht 1.1.0 – 01.01.2027
 
 Drei Vorschläge aus dem offiziellen Projekt übernommen und an Rampenlicht angepasst.

@@ -299,11 +299,12 @@ type
     ButtonOptions:    TThemeButton;
     ButtonAbout:      TThemeButton;
     ButtonExit:       TThemeButton;
+    ButtonPhones:     TThemeButton; // optional
 
     TextDescription:      TThemeText;
     TextDescriptionLong:  TThemeText;
-    Description:          array[0..7] of UTF8String;
-    DescriptionLong:      array[0..7] of UTF8String;
+    Description:          array[0..8] of UTF8String;
+    DescriptionLong:      array[0..8] of UTF8String;
   end;
 
   TThemeName = class(TThemeBasic)
@@ -1527,6 +1528,8 @@ begin
       ThemeLoadButton(Main.ButtonOptions, 'MainButtonOptions');
       ThemeLoadButton(Main.ButtonAbout, 'MainButtonAbout');
       ThemeLoadButton(Main.ButtonExit, 'MainButtonExit');
+      if ThemeIni.SectionExists('MainButtonPhones') then
+        ThemeLoadButton(Main.ButtonPhones, 'MainButtonPhones');
 
       //Main Desc Text Translation Start
 
@@ -1546,6 +1549,8 @@ begin
       Main.DescriptionLong[6] := Language.Translate('SING_ABOUT_DESC');
       Main.Description[7] := Language.Translate('SING_EXIT');
       Main.DescriptionLong[7] := Language.Translate('SING_EXIT_DESC');
+      Main.Description[8] := Language.Translate('SING_PHONES');
+      Main.DescriptionLong[8] := Language.Translate('SING_PHONES_DESC');
 
       //Main Desc Text Translation End
 

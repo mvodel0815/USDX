@@ -72,3 +72,10 @@ ppaslink.sh
 /game/*.debug
 /dist/rampenlicht/
 __pycache__/
+
+# phone module: builds and the signing key of the app (never publish, see docs/projekt/handymikro.md)
+/handymikro/dist/
+/handymikro/android/.build/
+/handymikro/helfer/helfer
+*.keystore
+*.kennwort

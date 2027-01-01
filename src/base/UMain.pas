@@ -77,6 +77,8 @@ uses
   UDisplay,
   UGraphic,
   UGraphicClasses,
+  UHandyAnzeige,
+  UHandyMikro,
   UHelp,
   UIni,
   UJoystick,
@@ -306,6 +308,8 @@ begin
          DataBase.Destroy();
     end;
 
+    HandyMikroBeenden;
+
     Log.LogStatus('Finalize Media', 'Finalization');
     FinalizeMedia();
 
@@ -361,6 +365,10 @@ begin
 
       // keyboard/mouse/joystick events
       CheckEvents;
+
+      // phones as microphones
+      HandyMikro.Takt;
+      HandyAnzeige.Takt;
 
       // reload the songs if requested (F5)
       ReloadSongsIfRequested;
@@ -523,6 +531,11 @@ begin
               KeepGoing := ScreenPopupScoreDownload.ParseMouse(mouseBtn, mouseDown, Event.button.x, Event.button.y)
             else if (ScreenPopupHelp <> nil) and (ScreenPopupHelp.Visible) then
               KeepGoing := ScreenPopupHelp.ParseMouse(mouseBtn, mouseDown, Event.button.x, Event.button.y)
+            else if HandyAnzeige.Visible then
+            begin
+              if (Event.type_ = SDL_MOUSEBUTTONDOWN) then
+                HandyAnzeige.ParseMouse(Event.button.x, Event.button.y);
+            end
             else
             begin
               KeepGoing := Display.ParseMouse(mouseBtn, mouseDown, Event.button.x, Event.button.y);
@@ -620,6 +633,11 @@ begin
               KeepGoing := ScreenPopupScoreDownload.ParseInput(SimKey, KeyCharUnicode, true)
             else if (ScreenPopupHelp <> nil) and (ScreenPopupHelp.Visible) then
               KeepGoing := ScreenPopupHelp.ParseInput(SimKey, KeyCharUnicode, true)
+            else if HandyAnzeige.Visible then
+              HandyAnzeige.ParseInput(SimKey)
+            else if (Event.type_ = SDL_KEYDOWN) and (SimKey = SDLK_H) and not HandyMikro.ImLied and
+                    ((Event.key.keysym._mod and (KMOD_LCTRL or KMOD_RCTRL)) <> 0) and HandyMikro.Vorhanden() then
+              HandyAnzeige.Umschalten
             else if (Display.ShouldHandleInput(LongWord(SimKey), KeyCharUnicode, true, SuppressKey)) then
             begin
               // check if screen wants to exit

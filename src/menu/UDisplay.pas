@@ -169,6 +169,7 @@ uses
   UText,
   StrUtils,
   UCommandLine,
+  UHandyAnzeige,
   UGraphic,
   UIni,
   UImage,
@@ -355,7 +356,11 @@ begin
     if (not assigned(NextScreen)) and (not BlackScreen) then
     begin
       ePreDraw.CallHookChain(false);
-      CurrentScreen.Draw;
+      // the phone panel fills the screen, only the stage stays behind it
+      if MaterialsActive and HandyAnzeige.Visible and not PopupVisible then
+        CurrentScreen.DrawBG
+      else
+        CurrentScreen.Draw;
 
       Stage.DrawSparks;
       if MaterialsActive and PopupVisible then
@@ -375,7 +380,9 @@ begin
       else if (ScreenPopupScoreDownload <> nil) and ScreenPopupScoreDownload.Visible then
         ScreenPopupScoreDownload.Draw
       else if (ScreenPopupHelp <> nil) and ScreenPopupHelp.Visible then
-        ScreenPopupHelp.Draw;
+        ScreenPopupHelp.Draw
+      else if HandyAnzeige.Visible then
+        HandyAnzeige.Draw;
 
       // fade
       FadeStartTime := 0;

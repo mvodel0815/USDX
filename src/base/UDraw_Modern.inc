@@ -120,7 +120,7 @@ begin
     PaintBegin;
 
     // light line at the current position
-    Now_ := Left + (LyricsState.MidBeatD - Notes[0].StartBeat) * Step;
+    Now_ := Left + (LyricsState.MidBeatP[PlayerIndex] - Notes[0].StartBeat) * Step;
     if (Now_ > Left - 14) and (Now_ < Right + 14) then
     begin
       Shine(Now_ - 0.5, Top - 7 * LineSpacing, 1, 7 * LineSpacing + 12, Blend(InkOf(PlayerIndex), INK_WHITE, 0.4), 0.55, 9);
@@ -230,7 +230,7 @@ begin
   for N := 0 to Player[PlayerIndex].HighNote do
     with Player[PlayerIndex].Note[N] do
     begin
-      Active := (Start + Duration - 1 = LyricsState.CurrentBeatD);
+      Active := (Start + Duration - 1 = LyricsState.CurrentBeatP[PlayerIndex]);
       Gold := (NoteType = ntGolden) or (NoteType = ntRapGolden);
       if Hit then
         HalfH := NotesH[PlayerIndex] * 1.12 // hit: slightly larger than the open note
@@ -240,7 +240,7 @@ begin
       X1 := Left + (Start - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * Step + 0.5;
       X2 := Left + (Start + Duration - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].Notes[0].StartBeat) * Step - 0.5;
       if Active then
-        X2 := X2 - (1 - Frac(LyricsState.MidBeatD)) * Step;
+        X2 := X2 - (1 - Frac(LyricsState.MidBeatP[PlayerIndex])) * Step;
       if X2 - X1 < NotesW[PlayerIndex] * 2 then
         X2 := X1 + NotesW[PlayerIndex] * 2;
       Y := Top - (Tone - CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine].BaseNote) * LineSpacing / 2 - HalfH;

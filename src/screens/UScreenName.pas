@@ -214,6 +214,10 @@ type
       procedure GenerateAvatars();
       procedure SetPlayerAvatar(Player: integer);
       procedure LoadPlayersFromIni(LoadAvatars: boolean = true);
+
+      // a phone brings name and avatar for a position (see UHandyMikro)
+      procedure HandySpieler(Player: integer; const PName, AvatarMD5: UTF8String);
+      function HandyAnzahl(): integer; // number of players currently selected
   end;
 
 var
@@ -227,6 +231,8 @@ implementation
 uses
 
   UGraphic,
+  UHandyAnzeige,
+  UHandyMikro,
   UHelp,
   ULanguage,
   ULog,
@@ -501,6 +507,7 @@ begin
               if (Ini.Name[J-1] <> '') and (Ini.MorePlayers[I].Name = Ini.Name[J-1]) then
                 Ini.MorePlayers[I].Avatar := Ini.PlayerAvatar[J-1];
           Ini.SaveNameTemplates;
+          HandyMikro.ListenAendern;
 
           LoadPlayersFromIni;
 
@@ -1029,6 +1036,7 @@ begin
   Ini.NameTemplate[Index]       := PlayerNames[PlayerIndex];
   Ini.NameTemplateAvatar[Index] := AvatarsMD5[PlayerAvatars[PlayerIndex]];
   Ini.SaveNameTemplates;
+  HandyMikro.ListenAendern;
   AudioPlayback.PlaySound(SoundLib.Option);
 end;
 
@@ -1090,6 +1098,22 @@ begin
       Statics[TemplateStatic[I]].Texture.ColB := Col.B;
     end;
   end;
+end;
+
+function TScreenName.HandyAnzahl(): integer;
+begin
+  Result := UIni.IPlayersVals[CountIndex];
+end;
+
+procedure TScreenName.HandySpieler(Player: integer; const PName, AvatarMD5: UTF8String);
+begin
+  // the number of players is set here on the PC only, a phone never changes it
+  if (Player >= UIni.IPlayersVals[CountIndex]) then
+    Exit;
+  PlayerNames[Player] := PName;
+  PlayerAvatars[Player] := Max(0, GetArrayIndex(AvatarsMD5, AvatarMD5));
+  RefreshPlayers();
+  isScrolling := true;
 end;
 
 procedure TScreenName.LoadPlayersFromIni(LoadAvatars: boolean);

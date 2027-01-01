@@ -32,3 +32,13 @@ Aufnahmepuffer 20 ms | src/media/UAudioInput_SDL.pas | DEFAULT_CAPTURE_LATENCY_M
 Songordner waehlen | src/screens/UScreenSongFolder.pas | function TScreenSongFolder.Prepare
 Songordner im Design | game/themes/Rampenlicht.ini | [SongFolderButtonFolder]
 Zufaelliger Startsong | src/screens/UScreenSong.pas | procedure TScreenSong.SelectRandomStartSong
+Handys als Mikrofon | src/base/UHandyMikro.pas | function THandyMikro.Fenster
+Handy-Anzeige im Design | src/screens/UHandyAnzeige.pas | procedure THandyAnzeige.DrawModern
+Laufzeit messen | src/screens/UHandyAnzeige.pas | procedure THandyAnzeige.AbgleichStarten
+Laufzeit je Handy justieren | src/screens/UHandyAnzeige.pas | procedure THandyAnzeige.Justieren
+Takt je Spieler | src/base/UBeatTimer.pas | HandyMikro.Versatz(I)
+Handy-Kachel im Hauptmenue | game/themes/Rampenlicht.ini | [MainButtonPhones]
+Handys in der Spielerauswahl | src/screens/UScreenName_Modern.inc | HIT_PHONES
+Laufzeitmessung vom Handy aus | src/screens/UHandyAnzeige.pas | procedure THandyAnzeige.VomTelefon
+Notenvorschau am Handy | src/base/UHandyMikro.pas | procedure THandyMikro.NotenSenden
+Pegelabgleich mit Funkmikrofonen | src/base/UHandyMikro.pas | procedure THandyMikro.FunkpegelMelden
