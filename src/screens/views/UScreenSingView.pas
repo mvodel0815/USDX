@@ -732,7 +732,8 @@ begin
   //if (not fShowVisualization) then
   if BuehneAn then
     Buehne.Fuellung(ScreenSing.Tex_Background);
-  if (not ScreenSing.fShowVisualization) or (ScreenSing.fShowBackground) then
+  // with a running visualization the picture would stay in front of it
+  if (not ScreenSing.fShowVisualization) or (not Assigned(ScreenSing.fCurrentVideo)) then
     SingDrawBackground;
 
   if MaterialsActive then
