@@ -48,9 +48,9 @@ type
     private
       //Some Stat Value that don't need to be calculated 2 times
       SongsWithVid: cardinal;
-      // neue Oberflaeche
-      Tops:     array[0..2] of TStatEntries; // bester Saenger, hoechste Punktzahl, beliebtester Song
-      Numbers:  array[0..3] of cardinal;     // Songs, davon gesungen, Saenger, Auftritte
+      // modern interface
+      Tops:     array[0..2] of TStatEntries; // best singer, highest score, most popular song
+      Numbers:  array[0..3] of cardinal;     // songs, songs sung, singers, performances
       ShowTick: cardinal;
       procedure ReadTops;
       function DrawModern: boolean;

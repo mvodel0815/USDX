@@ -186,7 +186,7 @@ type
     DInt:   real;
     Tex:    string;
     Typ:    TTextureType;
-    Icon:   string;   // Symbol ueber der Schrift, IconY zur Oberkante, IconH hoch
+    Icon:   string;   // symbol above the text, IconY from the top edge, IconH is its height
     IconY, IconH: integer;
 
     Visible: boolean;

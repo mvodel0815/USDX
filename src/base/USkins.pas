@@ -176,7 +176,7 @@ begin
     SkinTexture[T].FileName := Path(SkinIni.ReadString('Textures', SL.Strings[T], ''));
   end;
 
-  // Lichtfarben der Buehne
+  // light colors of the stage
   for T := 0 to 3 do
     for S := 0 to 2 do
       LightColors[T, S] := HOUSE_LIGHT[T, S];
@@ -209,7 +209,7 @@ begin
     end;
   end;
 
-  // Kein Bild im Skin: selbst zeichnen oder mitgelieferte Grafik nehmen
+  // no picture in the skin: draw it or use the bundled graphic
   if MaterialsActive and Result.IsUnset and (TextureName <> '') then
   begin
     if FindMaterial(TextureName, Mat) then
@@ -217,7 +217,7 @@ begin
     else
     begin
       if Copy(TextureName, 1, 10) = 'NoAvatar_P' then
-        TextureName := 'NoAvatar_P'; // ein Bild fuer alle, gefaerbt wird spaeter
+        TextureName := 'NoAvatar_P'; // one picture for all, it is tinted later
       Own := ResourcesPath.Append('ui').Append(TextureName + '.png');
       if Own.IsFile then
         Result := Own;

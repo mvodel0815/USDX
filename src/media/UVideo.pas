@@ -92,19 +92,19 @@ const
 
   BUFFER_ALIGN = 32;
 
-  // Bildformat "Automatik": das Video fuellt den Bildschirm, solange mindestens
-  // dieser Anteil des Bildes sichtbar bleibt (4:3 und Kinoformat passen gerade noch).
-  // Quadratische Cover und Hochkantvideos bleiben ganz.
+  // Video format "Automatic": the video fills the screen as long as at least this
+  // share of the picture stays visible (4:3 and cinema formats just fit).
+  // Square covers and portrait videos stay whole.
   MIN_VISIBLE = 0.72;
-  // Eingebrannte schwarze Balken
-  BAR_LEVEL    = 30;    // bis zu dieser Helligkeit gilt ein Bildpunkt als schwarz
-  BAR_SAMPLES  = 64;    // geprueft Punkte je Zeile und Spalte
-  BAR_INTERVAL = 250;   // ms zwischen zwei Pruefungen
-  BAR_FRAMES   = 8;     // so viele helle Bilder in Folge muessen Balken zeigen
-  BAR_SAME     = 0.008; // Abweichung, die noch als gleicher Rand gilt
-  BAR_MIN      = 0.015; // schmalere Raender bleiben
-  BAR_MAX      = 0.30;  // breitere sind eher ein dunkles Bild
-  BAR_MOVE     = 900;   // ms fuer den Uebergang
+  // black bars that are part of the video
+  BAR_LEVEL    = 30;    // up to this brightness a pixel counts as black
+  BAR_SAMPLES  = 64;    // tested pixels per row and column
+  BAR_INTERVAL = 250;   // ms between two tests
+  BAR_FRAMES   = 8;     // this many bright frames in a row must show bars
+  BAR_SAME     = 0.008; // difference that still counts as the same margin
+  BAR_MIN      = 0.015; // narrower margins stay
+  BAR_MAX      = 0.30;  // wider ones are rather a dark picture
+  BAR_MOVE     = 900;   // ms for the transition
 
 type
   IVideo_FFmpeg = interface (IVideo)
@@ -112,20 +112,20 @@ type
     function Open(const FileName: IPath): boolean;
   end;
 
-  // Raender links/rechts und oben/unten als Anteil des Bildes
+  // margins left/right and top/bottom as share of the picture
   TBars = record
     H, V: double;
   end;
 
-  // Balkensuche fuer eine Richtung
+  // search for bars in one direction
   TBarSearch = record
-    Cut:   double;  // was weggeschnitten wird
-    Seen:  double;  // schmalster Rand der laufenden Folge
-    Last:  double;  // Rand im vorigen Bild
-    Count: integer; // Laenge der Folge
-    Wider: integer; // Bilder in Folge mit breiterem Rand, etwa nach einem randlosen Vorspann
-    Need:  integer; // ab dieser Laenge wird geschnitten
-    Hard:  boolean; // gerade Kante gesehen, also kein nur dunkles Bild
+    Cut:   double;  // what is cut off
+    Seen:  double;  // narrowest margin of the current run
+    Last:  double;  // margin in the previous frame
+    Count: integer; // length of the run
+    Wider: integer; // frames in a row with a wider margin, for example after an intro without bars
+    Need:  integer; // cut from this length on
+    Hard:  boolean; // straight edge seen, so it is not just a dark picture
   end;
 
   TVideo_FFmpeg = class( TInterfacedObject, IVideo_FFmpeg )
@@ -134,9 +134,9 @@ type
     fSearchH:    TBarSearch;
     fSearchV:    TBarSearch;
     fSearchTime: cardinal;
-    fBars:       TBars;    // was gerade weggeschnitten wird
-    fBarsOld:    TBars;    // Ausgangspunkt des Uebergangs
-    fBarsTime:   cardinal; // Beginn des Uebergangs, 0: keiner
+    fBars:       TBars;    // what is being cut off at the moment
+    fBarsOld:    TBars;    // starting point of the transition
+    fBarsTime:   cardinal; // start of the transition, 0: none
     fOpened: boolean;     //**< stream successfully opened
     fPaused: boolean;     //**< stream paused
     fEOF: boolean;        //**< end-of-file state
@@ -260,7 +260,7 @@ var
   FFmpegCore: TMediaCore_FFmpeg;
   PreferredCodecs: array of PAVCodec;
   PreferredCodecsParsed: boolean = false;
-  // Balken je Datei: was die Vorschau der Songauswahl gefunden hat, gilt beim Singen sofort
+  // bars per file: what the preview in the song selection found is used for singing at once
   KnownBars: array of record
     Name: string;
     H, V: TBarSearch;
@@ -1080,14 +1080,13 @@ begin
   {$ENDIF}
 end;
 
-{ Sucht im gerade umgewandelten Bild nach eingebrannten schwarzen Balken. Geprueft
-  wird viermal je Sekunde ein Raster aus wenigen Punkten, die Zeitsteuerung des
-  Videos bleibt davon unberuehrt. Taucht in einem weggeschnittenen Rand Bildinhalt
-  auf, wird er sofort wieder gezeigt, und der naechste Schnitt braucht laenger:
-  Videos, die staendig wechseln, sollen nicht pumpen. }
+{ Searches the current frame for black bars that are part of the video. Four times per
+  second it tests a grid of a few pixels, the timing of the video is not affected. If
+  there is content in a margin that was cut off, it is shown again at once and the next
+  cut takes longer: videos that change all the time should not pump. }
 procedure TVideo_FFmpeg.SearchBars();
 const
-  DEPTH = 0.36; // so weit wird von jeder Seite gesucht
+  DEPTH = 0.36; // search this far from each side
 var
   Now: cardinal;
   Old, New: TBars;
@@ -1101,7 +1100,7 @@ var
     Result := (P[0] > BAR_LEVEL) or (P[1] > BAR_LEVEL) or (P[2] > BAR_LEVEL);
   end;
 
-  // Anteil heller Punkte einer Zeile oder Spalte
+  // share of bright pixels in a row or column
   function Share(Line: integer; Vertical: boolean): double;
   var
     I, N: integer;
@@ -1115,7 +1114,7 @@ var
     Result := N / BAR_SAMPLES;
   end;
 
-  // schmalster der beiden gegenueberliegenden Raender, Hard: er endet an einer geraden Kante
+  // narrower one of the two opposite margins, Hard: it ends at a straight edge
   function Margin(Vertical: boolean; out Hard: boolean): double;
   var
     Size, I, Inside, Limit: integer;
@@ -1141,7 +1140,7 @@ var
       S.Need := BAR_FRAMES;
       S.Last := This;
     end;
-    Value := Max(This, S.Last); // ein einzelner Lichtblitz zaehlt nicht
+    Value := Max(This, S.Last); // a single flash does not count
     S.Last := This;
 
     if Value > S.Seen + BAR_SAME then
@@ -1165,7 +1164,7 @@ var
       S.Need := Min(S.Need * 3, 400);
     end
     else if (S.Count >= S.Need) and S.Hard and (S.Seen >= BAR_MIN) and (S.Seen <= BAR_MAX) then
-      S.Cut := S.Seen + 0.003; // die weiche Kante mit abschneiden
+      S.Cut := S.Seen + 0.003; // also cut off the soft edge
   end;
 
 var
@@ -1178,7 +1177,7 @@ begin
     Exit;
   fSearchTime := Now;
 
-  // dunkle Bilder sagen nichts aus
+  // dark pictures tell nothing
   Bright := 0;
   for I := 1 to 7 do
     if Share(integer(fScaledHeight) * (I + 4) div 16, false) > 0.25 then
@@ -1200,8 +1199,8 @@ begin
   end;
 end;
 
-{ Lage auf dem Bildschirm fuer das ganze Bild samt Balken (Full) und fuer den
-  Teil ohne Balken (Part) }
+{ Position on the screen for the whole picture including bars (Full) and for the part
+  without bars (Part) }
 procedure TVideo_FFmpeg.FitVideo(const Bars: TBars; out Full, Part: TRectCoords);
 var
   ScreenAspect, Aspect, Ratio, W, H: double;
@@ -1222,7 +1221,7 @@ begin
   end
   else
   begin
-    // die kleine Vorschau in der Songauswahl ist immer gefuellt
+    // the small preview in the song selection is always filled
     Fill := (fAspectCorrection = acoCrop) and
             ((Min(Ratio, 1 / Ratio) >= MIN_VISIBLE) or (fWidth < RenderW * 0.6));
     if Fill = (Ratio <= 1) then
@@ -1266,7 +1265,7 @@ var
   end;
 
 begin
-  if fAspectCorrection = acoLetterBox then // das Video so, wie es ist
+  if fAspectCorrection = acoLetterBox then // the video as it is
   begin
     None.H := 0;
     None.V := 0;
@@ -1305,7 +1304,7 @@ begin
   TexRect.Lower := TexRect.Lower * (fScaledHeight / fTexHeight);
 end;
 
-{ Bleibt neben dem Video Platz, fuellt ihn dasselbe Bild: gross, unscharf, gedimmt }
+{ Space beside the video is filled with the same picture: large, blurred, dimmed }
 procedure TVideo_FFmpeg.DrawBackdrop();
 var
   Ratio, CutH, CutV: double;
@@ -1423,11 +1422,11 @@ begin
     TexX2 := TexRect.Right;
     TexY2 := TexRect.Lower;
   end;
-  // kleine Vorschau in der Songauswahl: runde Ecken wie die Cover
+  // small preview in the song selection: round corners like the covers
   if MaterialsActive and (fWidth < RenderW * 0.6) then
   begin
     fFrameTex.Mat := MAT_COVER;
-    // sichtbaren Ausschnitt selbst schneiden, damit die Rundung an seinen Ecken sitzt
+    // cut the visible part here to get the round corners at its edges
     with fFrameTex do
     begin
       CX := Max(X, fPosX);

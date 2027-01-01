@@ -1,10 +1,10 @@
-{ Siegerehrung: Saeulen wachsen mit den Punkten, danach geht das Licht auf den
-  Gewinner. Gezeigt werden die fertigen Punkte, gerechnet wird hier nichts. }
+{ Winner ceremony: columns grow with the score, then the light moves to the winner.
+  It shows the final scores and calculates nothing. }
 
 const
-  T_RISE   = 0.7;   // Beginn und Dauer des Aufstiegs in Sekunden
+  T_RISE   = 0.7;   // start and duration of the rise in seconds
   D_RISE   = 4.2;
-  T_WINNER = 5.7;   // Licht auf den Gewinner
+  T_WINNER = 5.7;   // light on the winner
   T_DONE   = 7.4;
 
 function TScreenScore.Place(Index: integer): integer;
@@ -38,7 +38,7 @@ const
   WIDTHS: array[1..6] of integer = (190, 176, 160, 140, 118, 104);
   BASE   = 468;
   HIGH_  = 226;
-  SOCKEL = 54;   // Platz fuer die Punktzahl, das Gesicht steht immer darueber
+  SOCKEL = 54;   // space for the score, the face is always above it
 var
   Order: array[0..UIni.IMaxPlayerCount-1] of integer;
   I, J, K, N, P, Winners, Best, Shown, W: integer;
@@ -53,7 +53,7 @@ begin
   if not ShowFinish then
     CeremonyTick := Now_;
   if (BarTime = 0) and (Now_ - CeremonyTick < Round(T_WINNER * 1000)) then
-    CeremonyTick := Now_ - Round(T_WINNER * 1000);   // Enter ueberspringt das Zaehlen
+    CeremonyTick := Now_ - Round(T_WINNER * 1000);   // Enter skips the counting
   T := (Now_ - CeremonyTick) / 1000;
   FinishScreenDraw := T > T_DONE - 0.8;
 
@@ -78,7 +78,7 @@ begin
       Names := Player[I].Name;
     end;
 
-  // ab drei Spielern steht der Beste in der Mitte, daneben die Naechsten
+  // from three players on the best one is in the center, the next ones beside
   for I := 0 to N - 1 do
     Order[I] := I;
   if N > 2 then
@@ -97,10 +97,10 @@ begin
   Stage.Draw(0.35);
   Win := Ease((T - T_WINNER) / 0.9);
   PaintBegin;
-  // Saallicht geht herunter, bevor der Gewinner feststeht
+  // the hall lights go down before the winner is known
   A := 0.34 * Ease((T - T_WINNER + 1.0) / 0.8) * (1 - 0.45 * Win);
   Renderer.DrawQuad(0, 0, 0, RenderW, RenderH, 0, 0.01, 0.02, 0.18 + A);
-  // Konfetti und Feuerwerk hinter Gesichter, Namen und Punkte
+  // confetti and fireworks behind faces, names and scores
   Stage.DrawSparks(true);
   PaintBegin;
   Renderer.CaptureBackdrop;
@@ -111,7 +111,7 @@ begin
   for I := 0 to N - 1 do
   begin
     P := Order[I];
-    if N > 2 then // 0 Mitte, 1 links, 2 rechts, 3 links aussen ...
+    if N > 2 then // 0 center, 1 left, 2 right, 3 far left ...
     begin
       K := (I + 1) div 2;
       if I mod 2 = 1 then
@@ -130,7 +130,7 @@ begin
     if (Player[P].ScoreTotalInt = Best) and (Best > 0) then
       L := Win;
 
-    // Noten, Zeilenbonus und goldene Noten fuellen sich nacheinander
+    // notes, line bonus and golden notes fill up one after the other
     S1 := Player[P].ScoreInt * Ease(Rise / 0.55);
     S2 := Player[P].ScoreLineInt * Ease((Rise - 0.52) / 0.24);
     S3 := Player[P].ScoreGoldenInt * Ease((Rise - 0.74) / 0.26);
@@ -147,14 +147,14 @@ begin
     H := SOCKEL + H1 + H2 + H3;
     Y := BASE - H;
 
-    if L > 0 then // Lichtkegel von oben
+    if L > 0 then // light cone from above
     begin
       Shine(CeremonyX[P] - 26, -30, 52, Y + 10, INK_GOLD, 0.40 * L, 60, 26);
       Stage.Glow(CeremonyX[P], Y - 50, 330, 400, INK_GOLD.R, INK_GOLD.G, INK_GOLD.B, (0.42 + 0.15 * Stage.Beat) * L);
       PaintBegin;
     end;
 
-    // Glasroehre und Fuellung
+    // glass tube and filling
     Glass(X, BASE - HIGH_ - 6, W, HIGH_ + 12, INK_GLASS, 0, 18, 0.62);
     A := 1 - 0.35 * Win * (1 - L);
     Glass(X + 5, Y, W - 10, H, Tint, 0.45 + 0.55 * L, 13, A);
@@ -163,14 +163,14 @@ begin
     if H3 > 3 then
       Glass(X + 5, Y, W - 10, H3, INK_GOLD, 1, 5, 0.95 * A);
 
-    // Punktestand
+    // score
     D := 34;
     if W < 130 then
       D := 27;
     Pop := 1 + 0.35 * Sin(Pi * EnsureRange((Rise - 1) * 0 + (T - T_RISE - D_RISE) / 0.35, 0, 1));
     Write(CeremonyX[P], BASE - 44 - D * (Pop - 1) / 2, D * Pop, 1, Format('%.5d', [Shown]), INK_WHITE, 1, true, W - 14);
 
-    // Gesicht faehrt auf der Saeule mit
+    // the face rides on the column
     D := Min(96, W / Square(1) * 0.50) * (1 + 0.24 * L);
     Y := Y - D * 0.60 - 6 - 5 * Abs(Sin(T * 3.2)) * L;
     CeremonyY[P] := Y;
@@ -192,7 +192,7 @@ begin
       Write(CeremonyX[P] + Square(D) * 0.28 + Square(31) / 2, Y + D * 0.18 + 5, 20, 1, IntToStr(Place(P)), Ink(0.05, 0.07, 0.1), Win, true);
     end;
 
-    // Karte mit Name, Bewertung und Aufschluesselung
+    // card with name, rating and details
     Glass(X - 8, BASE + 12, W + 16, 78, Blend(INK_GLASS, Tint, 0.18), 0, 16);
     Write(CeremonyX[P], BASE + 17, 25, 1, Player[P].Name, INK_WHITE, 1, true, W);
     A := Ease((Rise - 0.98) * 50);
@@ -201,7 +201,7 @@ begin
     Write(CeremonyX[P], BASE + 65, 14, 1, S, INK_SOFT, A, false, W);
   end;
 
-  // Titel, danach der Name des Gewinners
+  // title, later the name of the winner
   if (Length(Text) > 0) then
     S := Text[TextArtist].Text + UTF8Encode(WideString(' ' + WideChar($2013) + ' ')) + Text[TextTitle].Text
   else
@@ -222,7 +222,7 @@ begin
   end;
   PaintEnd;
 
-  // Zaehlen begleitet von Funken, dann Konfetti und Feuerwerk
+  // sparks while counting, then confetti and fireworks
   if (Rise > 0) and (Rise < 1) and (Random < TimeSkip * 40) then
     for I := 0 to N - 1 do
     begin
@@ -249,7 +249,7 @@ begin
       Stage.Firework(90 + Random * 620, 70 + Random * 130);
   end;
 
-  // Zusatzknoepfe (Punkte senden, Medley-Runden) wie bisher
+  // additional buttons (send score, medley rounds) as before
   Statics[StaticNavigate].Draw;
   Text[TextNavigate].Draw;
   for I := 0 to High(Button) do

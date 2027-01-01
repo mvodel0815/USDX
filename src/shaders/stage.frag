@@ -1,13 +1,13 @@
 in vec2 uv;
 out vec4 out_color;
-uniform sampler2D mood;       // vier Lichtfarben, folgen dem Cover
+uniform sampler2D mood;       // four light colors, they follow the cover
 uniform float time;
-uniform float beat;           // Bass, 0..1
-uniform float level;          // Lautstaerke, 0..1
+uniform float beat;           // bass, 0..1
+uniform float level;          // volume, 0..1
 uniform float bands[16];
 uniform float aspect;
-uniform float calm;           // 0 = volle Show, 1 = ruhige Menues
-uniform int kind;             // 0 = Buehne, 1 = Licht ueber einem Video
+uniform float calm;           // 0 = full show, 1 = calm menus
+uniform int kind;             // 0 = stage, 1 = light above a video
 float hash(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 q)
 {
@@ -42,7 +42,7 @@ vec3 beams(vec2 q, float haze)
 void main()
 {
   vec2 q = vec2((uv.x - 0.5) * aspect, uv.y);
-  if (kind == 1)                                              // Licht an den Raendern, die Mitte bleibt frei
+  if (kind == 1)                                              // light at the edges, the center stays clear
   {
     float side = pow(abs(uv.x - 0.5) * 2.0, 3.5);
     float wave = 0.55 + 0.45 * noise(vec2(uv.y * 3.0 + time * 0.5 * sign(uv.x - 0.5), time * 0.4));
@@ -65,7 +65,7 @@ void main()
   vec3 c = deep * (0.7 + 0.9 * haze);
   c += (tone(0.0) * 0.6 + tone(2.0) * 0.5) * 0.16 * exp(-pow((w.y - horizon) * 3.4, 2.0)) * (0.8 + 0.9 * level);
 
-  // LED-Wand: Lichtpunkte zeigen das Spektrum der Musik
+  // LED wall: light dots show the spectrum of the music
   vec2 cell = vec2(w.x * 38.0, (w.y - horizon) * 38.0);
   vec2 id = floor(cell);
   vec2 f = fract(cell) - 0.5;
@@ -84,7 +84,7 @@ void main()
   {
     float gl = exp(-ground * 1.7);
     c = c * (0.16 + 0.42 * gl) + deep * 0.35;
-    for (int i = 0; i < 4; i++)                               // Lichtkegel auf dem Boden
+    for (int i = 0; i < 4; i++)                               // light cones on the floor
     {
       float k = float(i);
       vec2 o = vec2(sin(time * (0.21 + 0.06 * k) + k * 2.1) * aspect * 0.38, 0.45);
@@ -92,7 +92,7 @@ void main()
       c += tone(k) * 0.20 * exp(-dot(v, v) * 3.0) * (0.55 + 0.8 * beat);
     }
   }
-  // Staub im Licht
+  // dust in the light
   for (int i = 0; i < 3; i++)
   {
     float k = float(i);
@@ -107,7 +107,7 @@ void main()
   }
   vec2 v = uv - vec2(0.5, 0.45);
   c *= 1.0 - 0.85 * dot(v, v);
-  c = c / (1.0 + 0.55 * c);                                   // weiche Lichter
+  c = c / (1.0 + 0.55 * c);                                   // soft lights
   c += (hash(gl_FragCoord.xy + fract(time)) - 0.5) / 200.0;
   out_color = vec4(c, 1.0);
 }

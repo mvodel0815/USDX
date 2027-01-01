@@ -4,7 +4,7 @@ Das Programm zeichnet seine Oberfläche selbst: Glas mit Unschärfe und Lichtbre
 
 ## Bedienung
 
-- **Einschalten:** Optionen → Design → `Rampenlicht`. Alle anderen Designs sehen aus wie bisher.
+- **Einschalten:** ist voreingestellt, sonst Optionen → Design → `Rampenlicht`. Alle anderen Designs sehen aus wie bisher.
 - **Lichtfarben:** Skin `Buehnenlicht`, `Nordlicht` oder `Abendrot`. In der Songauswahl, beim Singen und bei der Siegerehrung übernimmt die Bühne die Farben des Covers.
 - **Menüs:** Die Pfeiltasten folgen der Anordnung auf dem Bildschirm.
 - **Spielerauswahl:** Links und rechts wechselt den Spieler, F1 bis F12 setzt für ihn einen Spieler der Liste ein, Umschalt+F-Taste speichert ihn dort. Steht der Spieler schon auf einer anderen Karte, tauschen beide. Die Schwierigkeit steht unter jeder Karte: Klick darauf, Bild auf/ab für den gewählten Spieler oder Pfeil runter und dann Enter beziehungsweise 1 bis 6 für Spieler 1 bis 6. Weiter nach unten geht es über Spielerzahl, Gesicht, Foto, Bild und Farbe zur Spielerliste und zu „Weiter“.
@@ -42,7 +42,5 @@ Eine INI-Datei in `themes/Rampenlicht` genügt. Unter `[Textures]` ersetzt jeder
 | `game/themes/Rampenlicht.ini`, `game/resources/ui`, `game/fonts/Barlow`, `game/fonts/Montserrat` | Layout, Symbole, Schrift |
 
 Tonerkennung, Zeitsteuerung, Punkte und das Speichern der Ergebnisse sind nicht verändert; an der Datenbank sind nur Leseabfragen erweitert (Bestenliste, Statistik). Die Bühne liest nur das Spektrum der laufenden Musik mit. Fällt die Bildrate unter etwa 42 Bilder je Sekunde, rechnet sie sich gröber.
-
-Testfassung mit simuliertem Gesang, nicht zum Spielen: `ZUSATZ=-dVORFUEHRUNG tools/win64-cross/bauen.sh …`
 
 Symbole: Phosphor Icons (MIT). Schriften: Barlow und Montserrat (beide SIL Open Font License).

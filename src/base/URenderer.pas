@@ -170,11 +170,11 @@ type
       ReflectionTexY1: single;
       ReflectionTexY2: single;
 
-      // Zeichnet das Programm selbst, siehe UMaterial
+      // drawn by the program itself, see UMaterial
       Mat: TMaterial;
-      BaseR, BaseG, BaseB: single; // Farbe eingefaerbter Elemente
-      Lit: single;                 // 0..1, ausgewaehlt oder hervorgehoben
-      TiltX, TiltY: single;        // Drehung in den Raum, Bogenmass
+      BaseR, BaseG, BaseB: single; // color of tinted elements
+      Lit: single;                 // 0..1, selected or highlighted
+      TiltX, TiltY: single;        // rotation into the third dimension, in radians
 
       // Update the pixel data
       procedure UpdateData(Data: PByte; Width, Height: word; PixelsPerRow: integer; Typ: TTextureType); virtual; abstract;
@@ -217,13 +217,13 @@ type
     Texture:      TTexture; // Full-size texture
   end;
 
-  // Zustand der Lichtshow, siehe UStage
+  // state of the light show, see UStage
   TStageState = record
     Time:  single;
     Beat:  single;
     Level: single;
     Calm:  single;
-    Scale: single;                 // Aufloesung der Buehne, 0.33..1
+    Scale: single;                 // resolution of the stage, 0.33..1
     Bands: array[0..15] of single;
   end;
   TMoodColors = array[0..3, 0..2] of single;
@@ -260,7 +260,7 @@ type
       procedure DrawLine(X1, Y1, X2, Y2, Z, LineThickness, ColR, ColG, ColB, Alpha: single);
       procedure DrawParticles(Texture: TTexture; ParticleList: TParticleList); virtual; abstract;
 
-      // Eigene Oberflaechen und Buehne. Ohne passende Grafikkarte bleibt SupportsMaterials false.
+      // Surfaces and stage drawn by the program. SupportsMaterials stays false without a suitable graphics card.
       procedure DrawStage(const State: TStageState); virtual;
       procedure DrawStageLight(const State: TStageState); virtual;
       procedure CaptureBackdrop(); virtual;

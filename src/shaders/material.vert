@@ -2,12 +2,12 @@ in vec3 pos;
 in vec4 color;
 in vec2 tex_coords;
 uniform mat4 transform;
-uniform vec4 rect;     // x, y, w, h auf dem Raster 800 x 600
+uniform vec4 rect;     // x, y, w, h on the 800 x 600 raster
 uniform float depth;
-uniform vec2 px;       // Pixel je Rastereinheit
-uniform vec2 tilt;     // Drehung um die senkrechte und die waagerechte Achse
-uniform float grow;    // Rand fuer Schatten und Leuchten in Pixeln
-out vec2 p;            // Lage zur Mitte in Pixeln
+uniform vec2 px;       // pixels per raster unit
+uniform vec2 tilt;     // rotation around the vertical and the horizontal axis
+uniform float grow;    // margin for shadow and glow in pixels
+out vec2 p;            // position relative to the center in pixels
 void main()
 {
   vec2 h = rect.zw * 0.5 * px + grow;

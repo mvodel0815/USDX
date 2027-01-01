@@ -75,7 +75,7 @@ const
   CHANNEL_OFF = 0;         // for field ChannelToPlayerMap
   LATENCY_AUTODETECT = -1; // for field Latency
   DEFAULT_RESOLUTION = '800x600';
-  DEFAULT_THEME = 'Modern';
+  DEFAULT_THEME = 'Rampenlicht';
   DEFAULT_HIGH_SCORE_SCREEN_ENTRIES = 5;
   MIN_HIGH_SCORE_SCREEN_ENTRIES = 5;
   MAX_HIGH_SCORE_SCREEN_ENTRIES = 20;
@@ -138,7 +138,7 @@ type
       NameTemplate:   array[0..(IMaxPlayerCount-1)] of UTF8String;
       // avatar (MD5) that belongs to a name template
       NameTemplateAvatar: array[0..(IMaxPlayerCount-1)] of UTF8String;
-      // weitere Spieler der Spielerliste ab Platz 13 (ohne F-Taste), Abschnitt [PlayerList]
+      // more players of the player list from place 13 on (without F key), section [PlayerList]
       MorePlayers: array of record
         Name, Avatar: UTF8String;
       end;
@@ -1580,7 +1580,7 @@ begin
   Difficulty := ReadArrayIndex(IDifficulty, IniFile, 'Game', 'Difficulty', IGNORE_INDEX, 'Medium');
 
   // Language
-  Language := ReadArrayIndex(ILanguage, IniFile, 'Game', 'Language', IGNORE_INDEX, 'English');
+  Language := ReadArrayIndex(ILanguage, IniFile, 'Game', 'Language', IGNORE_INDEX, 'German');
   if Language < 0 then Language := GetArrayIndex(ILanguage, 'English'); // Default to english
   if Language < 0 then Language := 0; // Default to first available
 
@@ -1692,7 +1692,7 @@ begin
     LyricsStyle := ReadArrayIndex(ILyricsStyle, IniFile, 'Lyrics', 'LyricsStyle', 2);
 
   // Lyrics Effect
-  LyricsEffect := ReadArrayIndex(ILyricsEffect, IniFile, 'Lyrics', 'LyricsEffect', 2);
+  LyricsEffect := ReadArrayIndex(ILyricsEffect, IniFile, 'Lyrics', 'LyricsEffect', 3);
 
   // NoteLines
   NoteLines := ReadArrayIndex(INoteLines, IniFile, 'Lyrics', 'NoteLines', 1);
@@ -2320,7 +2320,7 @@ begin
       IniFile.WriteString('PlayerList', 'Name' + IntToStr(I+13), MorePlayers[I].Name);
       IniFile.WriteString('PlayerList', 'Avatar' + IntToStr(I+13), MorePlayers[I].Avatar);
     end;
-    // Reste geloeschter Spieler
+    // remains of deleted players
     I := Length(MorePlayers) + 13;
     while IniFile.ValueExists('PlayerList', 'Name' + IntToStr(I)) do
     begin

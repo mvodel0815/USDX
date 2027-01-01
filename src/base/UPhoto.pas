@@ -20,8 +20,8 @@
  * Boston, MA 02110-1301, USA.
  *}
 
-{ Spielerfotos: Bilddatei oder Webcam-Aufnahme zuschneiden und im Ordner
-  "avatars" ablegen, wo das Spiel alle Gesichter findet. }
+{ Player photos: crops a picture file or webcam picture and stores it in the folder
+  "avatars", where the game finds all faces. }
 
 unit UPhoto;
 
@@ -36,13 +36,13 @@ interface
 uses
   UPath;
 
-{ Schneidet das Bild quadratisch zu und speichert es. Liefert PATH_NONE bei Fehlern. }
+{ Crops the picture to a square and saves it. Returns PATH_NONE on errors. }
 function StorePhoto(const Source: IPath; const PlayerName: UTF8String): IPath;
 
-{ Pixel im Format RGB, Stride in Byte }
+{ Pixels in RGB format, Stride in bytes }
 function StorePixels(Data: PByte; W, H, Stride: integer; const PlayerName: UTF8String): IPath;
 
-{ Dateiauswahl des Betriebssystems, PATH_NONE bei Abbruch }
+{ File dialog of the operating system, PATH_NONE if canceled }
 function ChoosePhoto: IPath;
 function CanChoosePhoto: boolean;
 
@@ -64,8 +64,8 @@ uses
 const
   EDGE = 512;
 
-{ Handyfotos liegen oft gedreht in der Datei, die Lage steht in den EXIF-Daten.
-  Liefert 1 (gerade), 3 (180 Grad), 6 (90 Grad im Uhrzeigersinn noetig) oder 8. }
+{ Phone photos are often stored rotated, the EXIF data holds the orientation.
+  Returns 1 (upright), 3 (180 degrees), 6 (needs 90 degrees clockwise) or 8. }
 function Orientation(const Source: IPath): integer;
 var
   S: TBytes;
@@ -143,13 +143,13 @@ begin
     if (PlayerName[I] in ['A'..'Z', 'a'..'z', '0'..'9', '-', '_']) then
       S := S + PlayerName[I];
   if S = '' then
-    S := 'Foto';
+    S := 'photo';
   Dir := AvatarsPaths[0] as IPath;
   Dir.CreateDirectory(true);
   Result := Dir.Append(S + '-' + FormatDateTime('yyyymmdd-hhnnss', Now) + '.jpg');
 end;
 
-{ Quadratischer Ausschnitt mit Flaechenmittelung, Turn wie Orientation }
+{ Square crop with area averaging, Turn as in Orientation }
 function Store(Src: PByte; W, H, Stride, Turn: integer; const PlayerName: UTF8String): IPath;
 var
   Out_: PSDL_Surface;
@@ -162,7 +162,7 @@ begin
   Cut := Min(W, H);
   OX := (W - Cut) div 2;
   OY := (H - Cut) div 2;
-  case Turn of // Gesichter sitzen bei Hochformat eher oben
+  case Turn of // in portrait format faces are usually in the upper part
     1: OY := (H - Cut) div 3;
     3: OY := (H - Cut) * 2 div 3;
     6: OX := (W - Cut) div 3;
@@ -173,7 +173,7 @@ begin
     Exit;
   for Y := 0 to EDGE - 1 do
   begin
-    // WriteJPGImage erwartet die unterste Zeile zuerst (wie der Bildspeicher)
+    // WriteJPGImage expects the bottom row first (like the frame buffer)
     Q := PByte(Out_^.pixels) + (EDGE - 1 - Y) * Out_^.pitch;
     for X := 0 to EDGE - 1 do
     begin
@@ -188,7 +188,7 @@ begin
       SY := OY + V * Cut div EDGE;
       SX2 := Min(W - 1, Max(SX, OX + (U + 1) * Cut div EDGE - 1));
       SY2 := Min(H - 1, Max(SY, OY + (V + 1) * Cut div EDGE - 1));
-      // bei sehr grossen Bildern reichen wenige Stuetzstellen
+      // a few samples are enough for very large pictures
       R := 0; G := 0; B := 0; N := 0;
       V := SY;
       while V <= SY2 do
@@ -214,7 +214,7 @@ begin
   Result := FileName(PlayerName);
   if not WriteJPGImage(Result, Out_, 92) then
   begin
-    Log.LogError('Foto konnte nicht gespeichert werden: ' + Result.ToNative, 'UPhoto.Store');
+    Log.LogError('Could not save the photo: ' + Result.ToNative, 'UPhoto.Store');
     Result := PATH_NONE;
   end;
   SDL_FreeSurface(Out_);
@@ -260,7 +260,7 @@ begin
   Result := PATH_NONE;
   FillChar(Info, SizeOf(Info), 0);
   FillChar(Buf, SizeOf(Buf), 0);
-  Filter := WideString('Bilder'#0'*.jpg;*.jpeg;*.png;*.webp;*.bmp'#0#0);
+  Filter := WideString('Images'#0'*.jpg;*.jpeg;*.png;*.webp;*.bmp'#0#0);
   Info.lStructSize := SizeOf(Info);
   Info.hwndOwner := GetActiveWindow;
   Info.lpstrFilter := PWideChar(Filter);

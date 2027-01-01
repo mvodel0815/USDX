@@ -20,7 +20,7 @@
  * Boston, MA 02110-1301, USA.
  *}
 
-{ Hintergrund der Menues: die gezeichnete Buehne, siehe UStage }
+{ Background of the menus: the stage drawn by the program, see UStage }
 
 unit UMenuBackgroundStage;
 

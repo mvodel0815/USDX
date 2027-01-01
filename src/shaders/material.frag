@@ -1,12 +1,12 @@
 in vec2 p;
 out vec4 out_color;
 uniform sampler2D tex;
-uniform sampler2D back;    // Bild hinter der Oberflaeche samt Verkleinerungsstufen
-uniform vec4 view;         // Ausschnitt des Bildschirms in Pixeln
-uniform vec2 size;         // halbe Groesse in Pixeln
-uniform vec4 uvr;          // Bildausschnitt
-uniform vec4 tint;         // Farbe und Deckkraft
-uniform vec4 fade;         // Deckkraft an vier Ecken: links, rechts, oben, unten
+uniform sampler2D back;    // picture behind the surface including mipmaps
+uniform vec4 view;         // part of the screen in pixels
+uniform vec2 size;         // half size in pixels
+uniform vec4 uvr;          // part of the picture
+uniform vec4 tint;         // color and opacity
+uniform vec4 fade;         // opacity at four edges: left, right, top, bottom
 uniform float radius;
 uniform float bevel;
 uniform float blurring;
@@ -16,7 +16,7 @@ uniform float grow;
 uniform float time;
 uniform float beat;
 
-uniform float amount;      // Anteil des hellen Kopfs einer gerade gesungenen Note
+uniform float amount;      // share of the bright head of a note being sung
 uniform int kind;
 uniform int mirrored;
 
@@ -57,7 +57,7 @@ void main()
   float r = min(radius < 0.0 ? 1e5 : radius, min(size.x, size.y));
   float d = box(q, size, r);
 
-  if (kind == 3)                                              // Schatten oder Leuchten
+  if (kind == 3)                                              // shadow or glow
   {
     float s = 1.0 - smoothstep(-grow * 0.15, grow, d);
     out_color = vec4(tint.rgb, a * s * s);
@@ -76,7 +76,7 @@ void main()
   float line = smoothstep(1.7, 0.2, -d);
   vec3 c;
 
-  if (kind == 1)                                              // Bild: Cover, Gesicht, Foto
+  if (kind == 1)                                              // picture: cover, face, photo
   {
     c = texture(tex, mix(uvr.xy, uvr.zw, clamp(u, 0.0, 1.0))).rgb * tint.rgb;
     float sheen = smoothstep(0.62, 0.0, u.y + (u.x - 0.5) * 0.35);
@@ -87,7 +87,7 @@ void main()
     return;
   }
 
-  if (kind == 6)                                              // Hintergrund aus dem Video selbst
+  if (kind == 6)                                              // background made of the video itself
   {
     vec2 m = mix(uvr.xy, uvr.zw, u);
     vec2 h = (uvr.zw - uvr.xy) * blurring * vec2(size.y / size.x, 1.0);
@@ -108,15 +108,15 @@ void main()
   vec2 bend = vec2(sn.x, -sn.y) * slope * min(bevel * 1.5, 26.0);
   vec3 g;
   g = behind((s - bend) / view.zw, blurring);
-  if (slope > 0.02)                                           // Farbsaum nur an der Kante
+  if (slope > 0.02)                                           // color fringe only at the edge
   {
     g.r = behind((s - bend * 1.10) / view.zw, blurring).r;
     g.b = behind((s - bend * 0.90) / view.zw, blurring).b;
   }
   g = vivid(g, 1.25);
-  g /= 1.0 + 1.6 * dot(g, vec3(0.3, 0.59, 0.11));             // helle Videos daempfen, Schrift bleibt lesbar
+  g /= 1.0 + 1.6 * dot(g, vec3(0.3, 0.59, 0.11));             // dim bright videos to keep text readable
 
-  if (kind == 0 || kind == 5)                                 // Glasflaeche, Balken mit Fuellstand
+  if (kind == 0 || kind == 5)                                 // glass panel, bar with fill level
   {
     float body = 0.62 + 0.38 * (1.0 - u.y);
     c = mix(g, tint.rgb * body, clamp(glow * 0.40 + 0.40, 0.0, 0.92));
@@ -129,13 +129,13 @@ void main()
     c += gloss * slope * (0.34 * pow(max(up, 0.0), 1.5) + 0.12 * pow(max(-up, 0.0), 2.0));
     c += line * (0.16 + 0.55 * pow(max(up, 0.0), 1.3) + 0.22 * pow(max(-up, 0.0), 3.0)) * (0.55 + 0.45 * gloss);
   }
-  else                                                        // Notenkapsel: 2 offen, 4 gesungen
+  else                                                        // note capsule: 2 open, 4 sung
   {
     float y = q.y / size.y;
     float tube = sqrt(max(0.0, 1.0 - y * y));
     if (kind == 2)
     {
-      vec3 full = vivid(tint.rgb, 1.35);                      // offen: dunkler Koerper, leuchtender Rand
+      vec3 full = vivid(tint.rgb, 1.35);                      // open: dark body, glowing edge
       c = mix(g * 0.35, full * (0.15 + 0.13 * tube), 0.86);
       c += full * 1.05 * smoothstep(3.4, 1.4, -d);
     }
@@ -146,16 +146,16 @@ void main()
       c = full * (0.70 + 0.85 * tube * tube) + full * w * 0.60 + vec3(0.55) * pow(tube, 10.0) * (0.35 + 0.65 * w) * (0.8 + 0.4 * beat);
       float head = exp(-max(0.0, size.x - q.x) / 16.0) * amount;
       c += head * (tint.rgb * 0.6 + 0.8);
-      c += 0.55 * smoothstep(2.4, 0.8, -d);                   // heller Rand
+      c += 0.55 * smoothstep(2.4, 0.8, -d);                   // bright edge
     }
     c += (kind == 2 ? 0.10 : 0.75) * smoothstep(0.17, 0.0, abs(y + 0.52)) * smoothstep(0.0, 7.0, size.x - abs(q.x) - r * 0.45) * gloss;
     if (kind == 4) c += 0.18 * smoothstep(0.22, 0.0, abs(y - 0.72)) * gloss;
-    if (glow > 0.0)                                           // goldene Note: laufender Glanz
+    if (glow > 0.0)                                           // golden note: moving gloss
     {
       float f = fract((q.x + q.y * 0.6) / 260.0 - time * 0.45);
       c += vec3(1.0, 0.86, 0.45) * glow * (0.9 * exp(-pow((f - 0.5) * 16.0, 2.0)) + 0.18);
     }
-    if (bevel < 0.0) c *= 0.72 + 0.28 * step(0.5, fract((q.x + q.y) / 15.0));   // Rap: schraege Streifen
+    if (bevel < 0.0) c *= 0.72 + 0.28 * step(0.5, fract((q.x + q.y) / 15.0));   // rap: diagonal stripes
   }
   c += (hash(gl_FragCoord.xy + time) - 0.5) / 170.0;
   out_color = vec4(c, a * cover);

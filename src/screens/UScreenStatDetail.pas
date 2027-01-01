@@ -52,7 +52,7 @@ type
       Count: byte;
       Reversed: boolean;
 
-    private // neue Oberflaeche
+    private // modern interface
       Entries:  TStatEntries;
       ShowTick: cardinal;
       TopValue: integer;
@@ -324,7 +324,7 @@ begin
   Database.FreeStats(StatList);
 end;
 
-{ Groesster Wert der Liste, an ihm messen sich die Balken }
+{ Highest value of the list, the bars are relative to it }
 procedure TScreenStatDetail.ReadTopValue;
 var
   List: TList;
@@ -341,7 +341,7 @@ begin
   Database.FreeStats(List);
 end;
 
-{ Erste Seite: drei Kacheln und darunter die Plaetze ab 4, sonst nur Zeilen }
+{ First page: three tiles and the places from 4 on below, otherwise only rows }
 function TScreenStatDetail.DrawModern: boolean;
 var
   I, Cards: integer;

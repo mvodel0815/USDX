@@ -683,7 +683,7 @@ begin
     Result := True;
 end;
 
-{ Ansichten, in denen die Cursortasten der Anordnung auf dem Bildschirm folgen }
+{ Screens where the arrow keys follow the layout on the screen }
 function Steered(Screen: TMenu): boolean;
 const
   NAMES = ' TScreenMain TScreenOptions TScreenStatMain TScreenStatDetail TScreenEdit TScreenPartyOptions ' +

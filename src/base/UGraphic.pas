@@ -107,7 +107,7 @@ const
   Mode_Borderless = 1;
   Mode_Fullscreen = 2;
 
-  // Einstellung "Videoformat": Automatik, ganzes Bild, Zwischenstufe
+  // option "Video format": automatic, whole picture, in between
   VIDEO_FIT: array[0..2] of TAspectCorrection = (acoCrop, acoLetterBox, acoHalfway);
 
 type
@@ -978,7 +978,7 @@ begin
   UpdateFontAspect;
 end;
 
-{ Schrift in natuerlicher Breite, sobald das Theme die neuen Oberflaechen nutzt }
+{ Font in its natural width as soon as the theme uses the modern interface }
 procedure UpdateFontAspect();
 begin
   if MaterialsActive and (VertexW > 0) then

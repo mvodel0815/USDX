@@ -20,12 +20,11 @@
  * Boston, MA 02110-1301, USA.
  *}
 
-{ Lichtshow: Buehne hinter den Menues und beim Singen, Licht ueber Videos,
-  Funken und Leuchten an den Noten.
+{ Light show: stage behind the menus and while singing, light above videos, sparks and
+  glow at the notes.
 
-  Diese Unit liest nur mit. Sie holt sich je Bild das Spektrum der laufenden
-  Musik und die Takte, veraendert aber weder Wiedergabe noch Aufnahme, Zeiten
-  oder Punkte. }
+  This unit only reads. For every frame it gets the spectrum of the current music and
+  the beats, but it changes neither playback nor recording, timing or scores. }
 
 unit UStage;
 
@@ -47,18 +46,18 @@ type
     Size:         single;
     R, G, B:      single;
     Ring:         boolean;
-    Paper:        boolean;        // Konfetti: dreht sich und schwebt
+    Paper:        boolean;        // confetti: rotates and floats
     Spin:         single;
   end;
 
   TStage = class
     private
       State:      TStageState;
-      Cover:      TTexture;       // gilt nur fuer das laufende Bild
-      Keep:       boolean;        // Lichtfarben nicht zurueckstellen
+      Cover:      TTexture;       // only valid for the current frame
+      Keep:       boolean;        // do not reset the light colors
       LastTick:   cardinal;
       LastMusic:  cardinal;
-      Slow:       single;         // geglaettete Bilddauer in Millisekunden
+      Slow:       single;         // smoothed frame time in milliseconds
       SlowSince:  cardinal;
       BassLong:   single;
       Peak:       single;
@@ -66,8 +65,8 @@ type
       SparksDone: boolean;
       SparkCount: integer;
       SparkTick:  cardinal;
-      Soft:       TTexture;       // weicher Lichtpunkt
-      RingTex:    TTexture;       // Lichtring
+      Soft:       TTexture;       // soft light dot
+      RingTex:    TTexture;       // light ring
       PaperTex:   TTexture;
       CometTex:   TTexture;
       CoverTex:   TTexture;
@@ -81,15 +80,15 @@ type
       constructor Create;
       destructor Destroy; override;
 
-      // Buehne in voller Groesse. Calm 0 = Show beim Singen, 1 = ruhig im Menue
+      // stage in full size. Calm 0 = show while singing, 1 = calm in the menus
       procedure Draw(Calm: single);
-      // Licht an den Raendern, wenn schon ein Video oder Bild liegt
+      // light at the edges if there is a video or picture already
       procedure DrawLight;
 
-      // Lichtfarben aus einem Cover, nur im laufenden Bild gueltig
+      // light colors from a cover, only valid for the current frame
       procedure TakeColors(Tex: TTexture);
       procedure KeepColors;
-      // Cover des laufenden Songs, nil wenn er keines hat
+      // cover of the current song, nil if it has none
       function SongCover: TTexture;
 
       procedure Spark(X, Y, R, G, B: single; Count: integer; Force: single = 1);
@@ -98,15 +97,15 @@ type
       procedure ConfettiRain;
       procedure Firework(X, Y: single);
       procedure Glow(X, Y, W, H, R, G, B, A: single);
-      { feiner goldener Rahmen mit Funkeln wie bei den goldenen Noten, Radius < 0 = rund }
+      { thin golden frame that sparkles like the golden notes, Radius < 0 = round }
       procedure GoldFrame(X, Y, W, H, Radius, A: single);
-      { Lichtschweif: Kopf bei X, der Schweif laeuft nach links aus }
+      { Light trail: head at X, the trail fades to the left }
       procedure Comet(X, Y, Len, H, R, G, B, A: single);
-      { Teilchen zeichnen. Eine Ansicht kann das mit Behind = true selbst tun, bevor sie
-        Texte zeichnet; am Ende des Bildes entfaellt es dann. }
+      { Draws the particles. A view can do this itself with Behind = true before it draws
+        its texts; then it is skipped at the end of the frame. }
       procedure DrawSparks(Behind: boolean = false);
       procedure Clear;
-      // Konfetti und Feuerwerk, solange ein Siegerbild steht
+      // confetti and fireworks while a winner is shown
       procedure Celebrate(Delta: single);
 
       function Beat: single;
@@ -217,7 +216,7 @@ begin
   for I := 0 to N * N * 4 - 1 do
     Data[I] := 255;
   PaperTex := Renderer.CreateTexture(PChar(@Data[0]), PATH_NONE, 8, 8, TEXTURE_TYPE_TRANSPARENT, false);
-  // Schweif: nach links schmaler und schwaecher, vorn rund
+  // trail: thinner and weaker to the left, round at the front
   for Y := 0 to N - 1 do
     for X := 0 to N - 1 do
     begin
@@ -280,7 +279,7 @@ begin
   Spark(X, Y, LightColors[C, 0], LightColors[C, 1], LightColors[C, 2], 46, 2.4);
 end;
 
-{ Spektrum und Bass der laufenden Musik }
+{ Spectrum and bass of the current music }
 procedure TStage.Listen(Delta: single);
 const
   EDGE: array[0..16] of integer = (1, 2, 3, 4, 5, 7, 9, 12, 16, 21, 28, 37, 49, 65, 86, 113, 150);
@@ -332,7 +331,7 @@ begin
   if (LastTick = 0) or (Delta > 0.5) then
     Delta := 0.016;
   LastTick := Now;
-  // die Zeit laeuft nach einer Stunde neu an, damit die Shader genau bleiben
+  // the time restarts after an hour to keep the shaders precise
   State.Time := State.Time + Delta;
   if State.Time > 3600 then
     State.Time := State.Time - 3600;
@@ -343,7 +342,7 @@ begin
     LastMusic := Now;
   end;
 
-  // Schafft die Grafikkarte die Bildrate nicht, wird zuerst die Buehne groeber
+  // if the graphics card is too slow, the stage gets coarser first
   Slow := Slow + (Delta * 1000 - Slow) * 0.03;
   if (Slow < 24) then
     SlowSince := Now
@@ -352,7 +351,7 @@ begin
     State.Scale := Max(0.33, State.Scale * 0.7);
     SlowSince := Now;
     Slow := 16;
-    Log.LogInfo('Aufloesung der Buehne auf ' + IntToStr(Round(State.Scale * 100)) + ' % gesenkt', 'TStage.Update');
+    Log.LogInfo('Resolution of the stage reduced to ' + IntToStr(Round(State.Scale * 100)) + ' %', 'TStage.Update');
   end;
 
   Move(LightColors, Mood, SizeOf(Mood));
@@ -476,14 +475,14 @@ end;
 
 procedure TStage.GoldFrame(X, Y, W, H, Radius, A: single);
 const
-  DOT  = 2.2;  // Abstand der Lichtpunkte, die zusammen die Linie ergeben
-  STAR = 15;   // mittlerer Abstand der funkelnden Sterne
+  DOT  = 2.2;  // distance of the light dots that form the line
+  STAR = 15;   // average distance of the sparkling stars
 var
   List: TParticleList;
   Q, PW, L, S, T, SX, SY, Size, Run: single;
   I, Dots, Stars: integer;
 
-  { Punkt auf dem Umriss, S laeuft im Uhrzeigersinn ab links oben }
+  { Point on the outline, S runs clockwise from the top left }
   procedure Point(S: single);
   var
     Corner: single;
@@ -559,14 +558,14 @@ begin
   for I := 0 to Dots - 1 do
   begin
     Point(I / Dots * L);
-    // zwei Glanzlichter wandern gegenueberliegend um den Rahmen
+    // two highlights move around the frame on opposite sides
     S := Frac((I / Dots - Run) * 2 + 4);
     S := Power(S, 7);
     Put(I, 6.5 + 2.5 * S, 0.66 + 0.22 * S, 0.12 + 0.45 * S, 0.7 + 0.3 * S);
   end;
   for I := 0 to Stars - 1 do
   begin
-    // feste, unregelmaessige Plaetze, jeder Stern mit eigenem Takt
+    // fixed irregular places, every star has its own rhythm
     S := Frac(Sin((I + 1) * 12.9898) * 43758.5453);
     S := Abs(S);
     Point(EnsureRange((I + S) / Stars, 0, 0.9999) * L);
@@ -576,7 +575,7 @@ begin
     Put(Dots + I, 5 + 15 * Size, 0.88, 0.55, Size);
   end;
   Renderer.DepthTest := false;
-  // erst deckend, damit das Gold auch auf blauem und rotem Glas golden bleibt
+  // opaque first, so that gold stays golden on blue and red glass
   Renderer.DrawParticles(Soft, List);
   Renderer.SetAdditive(true);
   for I := 0 to Dots - 1 do
@@ -601,14 +600,14 @@ begin
   CometTex.ColB := B;
   CometTex.Alpha := A;
   Renderer.DepthTest := false;
-  // einmal deckend, einmal leuchtend: bleibt auch vor hellen Videos farbig
+  // once opaque, once additive: stays colored in front of bright videos
   Renderer.DrawTexture(CometTex);
   Renderer.SetAdditive(true);
   CometTex.Alpha := 0.6 * A;
   Renderer.DrawTexture(CometTex);
   Renderer.SetAdditive(false);
   Renderer.DepthTest := true;
-  // runder, heller Kopf
+  // round bright head
   Glow(X - H * 0.12, Y, H * 0.62 * VertexH / VertexW, H * 0.62, 0.5 + 0.5 * R, 0.5 + 0.5 * G, 0.5 + 0.5 * B, A);
 end;
 
@@ -691,7 +690,7 @@ begin
       begin
         S := Size;
         P.Alpha := Min(1, (1 - Age) * 5);
-        // die Unterseite ist dunkler, so sieht man das Blatt taumeln
+        // the underside is darker, this shows how the paper tumbles
         P.ColR := R * (0.72 + 0.28 * Sin(State.Time * Spin));
         P.ColG := G * (0.72 + 0.28 * Sin(State.Time * Spin));
         P.ColB := B * (0.72 + 0.28 * Sin(State.Time * Spin));
@@ -746,5 +745,5 @@ begin
 end;
 
 finalization
-  // die Texturen gehoeren dem Renderer und werden mit ihm freigegeben
+  // the textures belong to the renderer and are freed with it
 end.

@@ -113,7 +113,7 @@ type
       procedure StoreTemplate(Index: integer);
       procedure RefreshTemplates;
 
-    private // neue Ansicht, siehe UScreenName_Modern.inc
+    private // modern view, see UScreenName_Modern.inc
       Mode:       TNameMode;
       Row, Col:   integer;
       FreshName:  boolean;
@@ -129,14 +129,14 @@ type
       Lift, CardX: array [0..UIni.IMaxPlayerCount-1] of single;
       ActLit:     array [0..5] of single;
       FavLit:     array of single;
-      FavFirst:   integer;   // erster sichtbarer Platz der Spielerliste
-      FavShift:   single;    // dasselbe, gleitend
-      FavHover:   integer;   // Platz unter der Maus, -1 = keiner
+      FavFirst:   integer;   // first visible place of the player list
+      FavShift:   single;    // the same, sliding
+      FavHover:   integer;   // place below the mouse, -1 = none
 
-      // Spieler anlegen und bearbeiten
+      // add and edit players
       Editing:    boolean;
-      EditIndex:  integer;   // Platz in der Spielerliste, -1 = neuer Spieler
-      EditPlace:  integer;   // gewuenschter Platz, 0..11 = F1..F12
+      EditIndex:  integer;   // place in the player list, -1 = new player
+      EditPlace:  integer;   // wanted place, 0..11 = F1..F12
       EditAvatar: integer;
       EditFocus:  integer;
       EditSure:   boolean;
@@ -158,7 +158,7 @@ type
       procedure DoAction(Action: integer);
       procedure UseTemplate(Index: integer);
 
-      // Spielerliste: Platz 0..11 sind die Vorlagen F1..F12, dahinter beliebig viele
+      // player list: places 0..11 are the templates F1..F12, any number may follow
       function BookCount: integer;
       function BookName(Index: integer): UTF8String;
       function BookAvatar(Index: integer): integer;
@@ -185,7 +185,7 @@ type
 
     public
       procedure TakeFile(const FileName: IPath);
-      { Gesicht eines Spielers aus der Spielerliste, nil wenn unbekannt }
+      { Face of a player from the player list, nil if unknown }
       function FaceOf(const Name: UTF8String): TTexture;
 
     public

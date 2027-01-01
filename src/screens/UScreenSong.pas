@@ -310,18 +310,18 @@ type
 
       procedure SongScore;
 
-    private // Bestenliste der neuen Oberflaeche, siehe UScreenSong_Modern.inc
+    private // high scores of the modern interface, see UScreenSong_Modern.inc
       Stats:       TSongStats;
       StatsShown:  boolean;
       StatsSong:   integer;
       StatsTick:   cardinal;
-      LevelStats:  array[0..2] of TSongStats; // Ergebnisse je Schwierigkeit
-      LevelHits:   array of record            // anklickbare Flaechen
+      LevelStats:  array[0..2] of TSongStats; // results per difficulty
+      LevelHits:   array of record            // clickable areas
         X_, Y_, W, H: single;
         Level:        integer;
       end;
       MouseX, MouseY: integer;
-      StaticPanel: integer;  // grosse Flaeche unter den Covern, -1 = keine
+      StaticPanel: integer;  // large area below the covers, -1 = none
       procedure LoadStats;
       function LevelSwitchable: boolean;
       procedure SetLevel(Level: integer);
@@ -1149,7 +1149,7 @@ begin
           Exit;
         end;
 
-      SDLK_L: // Schwierigkeit weiterschalten
+      SDLK_L: // switch the difficulty
         begin
           if LevelSwitchable then
             SetLevel((Player[0].Level + 1) mod Length(LevelStats));
@@ -2707,7 +2707,7 @@ begin
         Button[B].W := Abs(Theme.Song.Cover.W * cos(Angle*0.8));
         if MaterialsActive then
         begin
-          // schraeg gestellte Cover reichen durch die Perspektive tiefer als das mittlere
+          // because of the perspective, tilted covers reach lower than the center one
           Button[B].H := Button[B].H * (1 - 0.09 * Min(1, Abs(Pos)));
           Button[B].W := Button[B].W * (1 - 0.09 * Min(1, Abs(Pos)));
         end;
@@ -3512,7 +3512,7 @@ begin
   //Draw BG
   if MaterialsActive then
   begin
-    // das Buehnenlicht nimmt die Farben des gewaehlten Covers an
+    // the stage light takes the colors of the selected cover
     if (Interaction >= 0) and (Interaction <= High(Button)) and not Button[Interaction].Texture.IsEmpty then
       Stage.TakeColors(Button[Interaction].Texture);
     Statics[StaticActual].Texture.Mat := MAT_COVER;
@@ -3607,7 +3607,7 @@ begin
         begin
           Button[I].Texture.Mat := MAT_COVER;
           if (TSongMenuMode(Ini.SongMenu) = smRoulette) and (I <> Interaction) then
-            // seitliche Cover drehen sich in den Raum
+            // the covers at the sides are rotated into the third dimension
             Button[I].Texture.TiltX := -EnsureRange((Button[I].Texture.X + Button[I].Texture.W / 2 - 400) / 230, -1, 1) * 0.62
           else
             Button[I].Texture.TiltX := 0;
@@ -3661,7 +3661,7 @@ begin
   if (CatSongs.Song[Interaction].isDuet) then
     ColorDuetNameSingers();
 
-  // ohne Statistik, etwa bei einem Ordner, reicht eine flache Leiste
+  // without statistics, for example for a folder, a flat bar is enough
   if (StaticPanel >= 0) and (TSongMenuMode(Ini.SongMenu) = smRoulette) then
     if StatsShown or MakeMedley or (Mode <> smNormal) then
       Statics[StaticPanel].Texture.H := 218

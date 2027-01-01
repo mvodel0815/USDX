@@ -80,7 +80,7 @@ type
       QueueLine:      TLyricLine;    // third line (will be displayed when lower line is finished)
 
       BallTex:        TTexture;      // texture of the ball for the lyric effect
-      BallSingTex:    TTexture;      // dasselbe Gesicht mit offenem Mund, nil bei eigenem Bild des Skins
+      BallSingTex:    TTexture;      // the same face with open mouth, nil if the skin has its own picture
 
       QueueFull:      boolean;       // set to true if the queue is full and a line will be replaced with the next AddLine
       LCounter:       integer;       // line counter
@@ -115,7 +115,7 @@ type
       LineOColor_act:  TRGBA;      // Color of outline the active word
       }
 
-      Fade:            real;       // Deckkraft der ganzen Textflaeche, 1 = voll sichtbar
+      Fade:            real;       // opacity of the whole lyrics area, 1 = fully visible
       FontFamily:      byte;       // Font family for the lyric text
       FontStyle:       byte;       // Font style for the lyric text
 
@@ -132,7 +132,7 @@ type
       property LineCounter: integer read LCounter;   // lines that were progressed so far (after last clear)
 
       procedure AddLine(Line: PLine);              // adds a line to the queue, if there is space
-      procedure DrawSweep(X, Y, Alpha: real);      // Lichtschweif mit Kopf bei X
+      procedure DrawSweep(X, Y, Alpha: real);      // light trail with its head at X
       procedure Draw (Beat: real);                 // draw the current (active at beat) lyrics
 
       // clears all cached song specific information
@@ -240,8 +240,8 @@ begin
   inherited;
 end;
 
-{ Farbe des gesungenen Textes. Dunkle Spielerfarben (Blau, Rot) werden auf der
-  Glasflaeche aufgehellt, sonst ist der Text dort kaum zu lesen. }
+{ Color of the sung text. Dark player colors (blue, red) are brightened on the glass
+  panel, otherwise the text is hard to read there. }
 function ActiveColor(const C: TRGBA): TRGBA;
 var
   L: real;
@@ -382,8 +382,8 @@ begin
 end;
 
 
-{ Lichtschweif in der Farbe des gesungenen Textes. Er beginnt am linken Rand der
-  Textflaeche und wird hoechstens so lang wie im Vorlauf vor dem Einsatz. }
+{ Light trail in the color of the sung text. It starts at the left edge of the lyrics
+  area and gets at most as long as in the lead-in. }
 procedure TLyricEngine.DrawSweep(X, Y, Alpha: real);
 var
   L: real;
@@ -408,13 +408,13 @@ begin
   BallTex.Alpha := Alpha;
   if MaterialsActive then
   begin
-    // rund statt gestreckt, mit Lichthof
+    // round instead of stretched, with a halo
     Face := BallTex;
     if Singing and (BallSingTex <> nil) and not BallSingTex.IsEmpty then
       Face := BallSingTex;
     Face.H := 30;
     Face.Y := YBall - 8;
-    if Face.Y < 2 then // Duett, Zeile am oberen Bildrand: kleiner, damit der Text frei bleibt
+    if Face.Y < 2 then // duet, line at the top of the screen: smaller to keep the text visible
     begin
       Face.H := 17;
       Face.Y := 2;
@@ -631,8 +631,8 @@ begin
   end;
   Alpha := Alpha * Fade;
 
-  // Neue Oberflaeche beim Singen: ein Lichtschweif laeuft durch die Zeile und
-  // faerbt den Text ein, beim Effekt "Ball" huepft der Smiley dazu.
+  // Modern interface while singing: a light trail runs through the line and
+  // colors the text, with the effect "Ball" the smiley jumps along.
   Sweep := MaterialsActive and (LyricsEffect in [lfxSlide, lfxBall]) and
     (Display.CurrentScreen <> @ScreenJukebox) and (Display.CurrentScreen <> @ScreenOptionsJukebox);
   WithBall := LyricsEffect = lfxBall;
@@ -697,7 +697,7 @@ begin
     if Sweep then
     begin
       Head := LyricX + CurWord.X + CurWord.Width * Progress;
-      // nach der letzten Silbe erlischt der Schweif
+      // the trail fades after the last syllable
       DrawSweep(Head, LyricY + Line.Height / 2, 0.75 * Alpha *
         EnsureRange(1 - (Beat - LastWord.Start - LastWord.Length) / 4, 0, 1));
     end;

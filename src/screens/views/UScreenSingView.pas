@@ -237,7 +237,7 @@ uses
   UWebcam,
   UWebSDK;
 
-{ Cover, Titel und Interpret ueber den Notenbahnen, wenn dort nichts anderes steht }
+{ Cover, title and artist above the note lanes if nothing else is there }
 procedure DrawSongTitle;
 var
   Tex: TTexture;
@@ -734,7 +734,7 @@ begin
   if MaterialsActive then
   begin
     Stage.TakeColors(Stage.SongCover);
-    // ohne Bild und ohne Video gehoert der Hintergrund ganz der Buehne
+    // without picture and video the whole background belongs to the stage
     if ((ScreenSing.Tex_Background = nil) or ScreenSing.Tex_Background.IsEmpty) and (not Assigned(ScreenSing.fCurrentVideo)) and (not ScreenSing.fShowWebCam) and
        (not ScreenSing.fShowVisualization) then
       Stage.Draw(0);
@@ -932,7 +932,7 @@ begin
 
   if MaterialsActive then
   begin
-    // Textflaeche erst kurz vor dem Gesang zeigen, in langen Pausen ausblenden
+    // show the lyrics area just before the singing starts, hide it in long breaks
     ScreenSing.Lyrics.Fade := LyricsFade(0);
     ScreenSing.LyricsDuetP1.Fade := ScreenSing.Lyrics.Fade;
     ScreenSing.LyricsDuetP2.Fade := LyricsFade(1);
@@ -1294,7 +1294,7 @@ begin
       br := (CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].Notes[CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].HighNote].StartBeat +
                 CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].Notes[CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].HighNote].Duration -
                 CurrentSong.Tracks[CurrentTrack].Lines[LineIndex].Notes[0].StartBeat) / SongDuration*w;  //br = last note of sentence position + its duration - first note of sentence position
-      if pos >= w then Continue; // Noten hinter dem Ende der Musik
+      if pos >= w then Continue; // notes after the end of the music
       br := Min(br, w - pos);
       QuadList[I].X := x+pos;
       QuadList[I].Y := y;

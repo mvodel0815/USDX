@@ -20,8 +20,8 @@
  * Boston, MA 02110-1301, USA.
  *}
 
-{ Statistikseiten: ein Eintrag samt Bild, und die Kacheln dafuer.
-  Gelesen wird die Statistik, veraendert wird nichts. }
+{ Statistics pages: one entry with its picture, and the tiles for it.
+  Reads the statistics and changes nothing. }
 
 unit UStatPaint;
 
@@ -40,21 +40,21 @@ uses
 
 type
   TStatEntry = record
-    Place:  integer;     // ab 1
-    Singer: UTF8String;  // leer: Bild des Songs statt eines Gesichts
+    Place:  integer;     // from 1 on
+    Singer: UTF8String;  // empty: picture of the song instead of a face
     Artist: UTF8String;
     Song:   UTF8String;
-    Main:   UTF8String;  // Name, Titel oder Interpret
-    Sub:    UTF8String;  // zweite Zeile
+    Main:   UTF8String;  // name, title or artist
+    Sub:    UTF8String;  // second line
     Info:   array[0..2] of UTF8String;
-    Value:  UTF8String;  // die Zahl, nach der sortiert ist
+    Value:  UTF8String;  // the number that the list is sorted by
     ValueUnit: UTF8String;
-    Share:  single;      // 0..1 fuer den Balken, unter 0: keiner
+    Share:  single;      // 0..1 for the bar, below 0: none
   end;
   TStatEntries = array of TStatEntry;
 
-{ Uebersetzt eine Liste der Datenbank. FirstPlace ist der Platz des ersten Eintrags,
-  Step -1 bei umgekehrter Reihenfolge, Top der hoechste Wert der ganzen Liste. }
+{ Converts a list of the database. FirstPlace is the place of the first entry, Step is -1
+  for the reverse order, Top is the highest value of the whole list. }
 function StatEntries(List: TList; FirstPlace, Step, Top: integer): TStatEntries;
 
 function CountText(const Key: string; N: integer): UTF8String;
@@ -66,7 +66,7 @@ procedure StatCard(const E: TStatEntry; X, Y, W, H, A: single; const Head: UTF8S
 procedure StatRow(const E: TStatEntry; X, Y, W, H, A: single);
 procedure StatNumber(const Icon: string; const Value, Caption: UTF8String; X, Y, W, H, A: single);
 
-{ vor jedem Bild aufrufen: laedt hoechstens ein Songbild, damit nichts ruckelt }
+{ call before every frame: loads at most one song picture to avoid stuttering }
 procedure StatFrame;
 
 implementation
@@ -103,7 +103,7 @@ begin
   MayLoad := true;
 end;
 
-{ Bild eines Songs, ohne Titel das erste Bild des Interpreten }
+{ Picture of a song, without a title the first picture of the artist }
 function CoverOf(const Artist, Title: UTF8String): TTexture;
 var
   I: integer;
@@ -242,7 +242,7 @@ begin
   Write(770, 30, 20, 2, Page, INK_SOFT, A, false, 260);
 end;
 
-{ Place ab 0 gibt Rand und Plakette in Gold, Silber, Bronze }
+{ Place from 0 on gives edge and badge in gold, silver, bronze }
 procedure StatImage(const E: TStatEntry; Place: integer; CX, CY, D, A: single);
 var
   Tex: TTexture;
@@ -280,7 +280,7 @@ begin
     Glass(X, Y, Max(H, W * Min(1, Share) * A), H, C, 1, -1, A);
 end;
 
-{ Grosse Kachel: Bild links, Angaben rechts. Head ist eine Ueberschrift darueber. }
+{ Large tile: picture on the left, details on the right. Head is a heading above it. }
 procedure StatCard(const E: TStatEntry; X, Y, W, H, A: single; const Head: UTF8String);
 var
   C: TInk;
@@ -312,7 +312,7 @@ begin
   Write(TX, Top + 51, 34, 0, E.Value, Blend(INK_WHITE, C, 0.75 * Ord(E.Place = 1)), A, true, TW);
   if E.ValueUnit <> '' then
     Write(TX + WriteWidth(34, E.Value, true) + 7, Top + 65, 15, 0, E.ValueUnit, INK_SOFT, A, false, Max(20, TW - WriteWidth(34, E.Value, true) - 7));
-  // Fusszeile: Balken oder Schwierigkeit und Datum
+  // footer: bar or difficulty and date
   if E.Share >= 0 then
   begin
     if E.Info[1] <> '' then
@@ -335,7 +335,7 @@ begin
   TX := X + 58 + Square(H) * 0.84;
   R := X + W - 14;
   Write(R, TY, S, 2, E.Value, INK_WHITE, A, true, 70);
-  if (E.Singer <> '') and (E.Share >= 0) then          // Saenger
+  if (E.Singer <> '') and (E.Share >= 0) then          // singers
   begin
     Write(TX, TY, S, 0, E.Main, INK_WHITE, A, true, 160);
     Write(X + 330, TY, S, 2, E.Info[0], INK_WHITE, A, false, 110);
@@ -343,14 +343,14 @@ begin
     Write(X + 552, TY + 1, S * 0.86, 2, E.Info[2], INK_SOFT, A, false, 104);
     ShareBar(X + 566, Y + H / 2 - 3, 90, 6, E.Share, INK_ACCENT, A);
   end
-  else if E.Singer <> '' then                          // Hoechstpunktzahlen
+  else if E.Singer <> '' then                          // high scores
   begin
     Write(TX, TY, S, 0, E.Main, INK_WHITE, A, true, 120);
     Write(TX + 130, TY + 1, S * 0.88, 0, E.Sub, INK_SOFT, A, false, X + W - 230 - TX - 130);
     Write(X + W - 160, TY + 2, S * 0.8, 2, E.Info[0], INK_SOFT, A, false, 60);
     Write(X + W - 84, TY + 2, S * 0.8, 2, E.Info[1], INK_SOFT, A, false, 72);
   end
-  else                                                 // Songs und Bands
+  else                                                 // songs and bands
   begin
     if E.Sub <> '' then
     begin

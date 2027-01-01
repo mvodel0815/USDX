@@ -54,7 +54,7 @@ type
 
       FadeProgress: single;
       FadeLastTick: cardinal;
-      LitTick:      cardinal; // weiches Aufleuchten eigener Oberflaechen
+      LitTick:      cardinal; // soft highlight of surfaces drawn by the program
 
       DeSelectW,
       DeSelectH,
@@ -68,7 +68,7 @@ type
       Texture:                   TTexture; // Button Screen position and size
 
       Colorized:                 boolean;
-      Icon:                      TTexture; // Symbol, IconY unter der Oberkante, Hoehe IconH
+      Icon:                      TTexture; // symbol, IconY below the top edge, height IconH
       IconY, IconH:              single;
       DeSelectTexture:           TTexture; // texture for colorized hack
 

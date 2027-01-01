@@ -20,16 +20,15 @@
  * Boston, MA 02110-1301, USA.
  *}
 
-{ Die Oberflaechen, die das Programm selbst zeichnet.
+{ The surfaces that the program draws itself.
 
-  Jedes Bild, das ein Skin unter [Textures] angeben kann, hat einen Namen, etwa
-  "Button" oder "LyricBar". Gibt der Skin fuer einen Namen kein Bild an, zeichnet
-  das Programm das Element nach dieser Tabelle auf der Grafikkarte: Glas mit
-  Unschaerfe, runde Ecken, Lichtkanten, Schatten. Ein Skin kann weiterhin jedes
-  Element durch ein eigenes Bild ersetzen.
+  Every picture that a skin can set in [Textures] has a name, for example "Button" or
+  "LyricBar". If the skin sets no picture for a name, the program draws the element on
+  the graphics card as defined in this table: glass with blur, round corners, light
+  edges, shadows. A skin can still replace every element with its own picture.
 
-  Eingeschaltet wird das je Theme mit "Renderer=Material" im Abschnitt [Theme].
-  Themes ohne diese Zeile sehen aus wie bisher. }
+  A theme switches this on with "Renderer=Material" in its section [Theme].
+  Themes without this line look the same as before. }
 
 unit UMaterial;
 
@@ -46,25 +45,25 @@ uses
 
 type
   TMaterialKind = (
-    mkPlain,      // gewoehnliches Bild
-    mkGlass,     // Glasflaeche
-    mkPicture,   // Bild mit runden Ecken und Lichtkante
-    mkNote,      // offene Note
-    mkSung,      // gesungene Note
-    mkGlow,      // weiches Leuchten
-    mkBackdrop,  // Bild gross und unscharf als Hintergrund
-    mkHidden     // wird nicht gezeichnet
+    mkPlain,      // ordinary picture
+    mkGlass,     // glass panel
+    mkPicture,   // picture with round corners and light edge
+    mkNote,      // open note
+    mkSung,      // sung note
+    mkGlow,      // soft glow
+    mkBackdrop,  // picture as a large blurred background
+    mkHidden     // not drawn
   );
 
   TMaterial = record
     Kind:   TMaterialKind;
-    Radius: single;   // Eckenradius auf dem 600er-Raster, unter 0: halbkreisfoermig
-    Bevel:  single;   // Breite der Lichtkante, unter 0: gestreift (Rap)
-    Blur:   single;   // Unschaerfe des Hintergrunds, 0..6
-    Gloss:  single;   // Glanz, 0..1
-    Shadow: single;   // Schattenbreite, 0 = keiner
-    Glow:   single;   // Selbstleuchten, 0..1
-    Alpha:  single;   // Deckkraft, wird mit der des Elements multipliziert
+    Radius: single;   // corner radius on the 600 raster, below 0: semicircle
+    Bevel:  single;   // width of the light edge, below 0: striped (rap)
+    Blur:   single;   // blur of the background, 0..6
+    Gloss:  single;   // gloss, 0..1
+    Shadow: single;   // width of the shadow, 0 = none
+    Glow:   single;   // own glow, 0..1
+    Alpha:  single;   // opacity, multiplied with that of the element
   end;
 
 const
@@ -77,21 +76,21 @@ const
   MAT_LANE:    TMaterial = (Kind: mkGlass; Radius: 20; Bevel: 12; Blur: 3.2; Gloss: 0.5; Shadow: 18; Glow: 0; Alpha: 1);
 
 var
-  // true, wenn das gewaehlte Theme die eigenen Oberflaechen nutzt
+  // true if the selected theme uses the surfaces drawn by the program
   MaterialsActive: boolean = false;
 
-  // Lichtfarben der Buehne, ein Skin kann sie im Abschnitt [Light] setzen:
-  // Color1=255 148 56 bis Color4
+  // Light colors of the stage, a skin can set them in the section [Light]:
+  // Color1=255 148 56 to Color4
   LightColors: array[0..3, 0..2] of single;
 
 const
-  // Gluehlicht, Petrol, Glut, Tuerkis
+  // incandescent, petrol, ember, turquoise
   HOUSE_LIGHT: array[0..3, 0..2] of single = ((1.00, 0.58, 0.22), (0.10, 0.45, 0.62), (0.95, 0.30, 0.16), (0.25, 0.68, 0.80));
 
-{ Sucht die Oberflaeche zu einem Bildnamen des Skins }
+{ Finds the surface for a picture name of the skin }
 function FindMaterial(const Name: string; out Mat: TMaterial): boolean;
 
-{ Kennzeichnet Bildnamen ohne Datei auf dem Weg vom Skin zum Renderer }
+{ Marks picture names without a file on their way from the skin to the renderer }
 function MaterialPath(const Name: string): IPath;
 function MaterialOfPath(const Path: IPath; out Mat: TMaterial): boolean;
 

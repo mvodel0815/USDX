@@ -530,7 +530,7 @@ begin
           end;
         end;
       end;
-      SDL_DROPFILE: // Bild auf das Fenster gezogen: Foto fuer den aktuellen Spieler
+      SDL_DROPFILE: // picture dropped on the window: photo for the current player
       begin
         if (Event.drop._file <> nil) then
         begin

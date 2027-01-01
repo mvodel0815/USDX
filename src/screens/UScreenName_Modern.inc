@@ -1,6 +1,6 @@
-{ Neue Spielerauswahl: oben die Karten der Mitspieler, darunter alles, was sich
-  je Spieler aendern laesst, unten die Favoriten auf F1 bis F12.
-  Daten und Speichern uebernimmt weiterhin der Rest von UScreenName. }
+{ Modern player selection: the cards of the players at the top, below them everything
+  that can be changed per player, the favorites on F1 to F12 at the bottom.
+  Data and saving are still handled by the rest of UScreenName. }
 
 const
   ACT_COUNT = 0;
@@ -9,12 +9,12 @@ const
   ACT_FILE  = 3;
   ACT_COLOR = 4;
   ACTIONS   = 5;
-  ROW_LEVEL = 4;   // Zeile der Schwierigkeit, liegt direkt unter den Karten
+  ROW_LEVEL = 4;   // row of the difficulty, directly below the cards
   GRID_W    = 9;
   GRID_H    = 4;
-  SLOTS     = 12;  // sichtbare Spieler der Liste, davor steht fest das Plus
+  SLOTS     = 12;  // visible players of the list, the plus always stays in front of them
   SLOT_W    = 760 / (SLOTS + 1);
-  // Felder beim Bearbeiten eines Spielers
+  // fields for editing a player
   ED_NAME   = 0;
   ED_FACE   = 1;
   ED_PHOTO  = 2;
@@ -22,7 +22,7 @@ const
   ED_PLACE  = 4;
   ED_DELETE = 5;
   ED_SAVE   = 6;
-  // zusaetzliche Treffer der Maus (0..7 siehe ModernMouse)
+  // additional mouse targets (0..7 see ModernMouse)
   HIT_EDIT  = 8;
   HIT_FIELD = 9;
   HIT_LESS  = 10;
@@ -76,7 +76,7 @@ begin
     NewRow := 3;
   if NewRow <> Row then
   begin
-    // die Auswahl bleibt beim Wechsel der Zeile ungefaehr an derselben Stelle
+    // the selection stays at about the same position when the row changes
     case NewRow of
       1: if Row = 2 then
            Col := EnsureRange(Ord(Col < BookCount) * (Col - FavFirst) * ACTIONS div SLOTS, 0, ACTIONS - 1)
@@ -94,7 +94,7 @@ begin
   Focus;
 end;
 
-{ Zeile darueber oder darunter. Die Schwierigkeit liegt zwischen Karten und Knoepfen. }
+{ Row above or below. The difficulty is between cards and buttons. }
 procedure TScreenName.StepRow(Delta: integer);
 const
   ORDER: array[0..4] of integer = (0, ROW_LEVEL, 1, 2, 3);
@@ -109,7 +109,7 @@ begin
     end;
 end;
 
-{ Schwierigkeit eines Spielers eine Stufe weiter oder zurueck, er wird dabei ausgewaehlt }
+{ Changes the difficulty of a player by one level and selects this player }
 procedure TScreenName.StepLevel(Index, Delta: integer);
 var
   N: integer;
@@ -124,7 +124,7 @@ begin
   AudioPlayback.PlaySound(SoundLib.Option);
 end;
 
-{ Texteingabe nur dort, wo wirklich ein Name geschrieben wird }
+{ Text input only where a name is really being typed }
 procedure TScreenName.Focus;
 begin
   SetTextInput(((Mode = nmCards) and (Row = 0)) or ((Mode = nmEdit) and (EditFocus = ED_NAME)));
@@ -143,7 +143,7 @@ begin
   Celebrate(PlayerIndex);
 end;
 
-{ Funken auf der Karte des Spielers }
+{ Sparks on the card of the player }
 procedure TScreenName.Celebrate(Index: integer);
 var
   C: TRGB;
@@ -156,7 +156,7 @@ begin
   Lift[Index] := 1.6;
 end;
 
-{ Neues Bild in die Liste der Gesichter aufnehmen und dem Spieler geben }
+{ Adds a new picture to the list of faces and gives it to the player }
 procedure TScreenName.AddFace(const FileName: IPath);
 var
   N: integer;
@@ -185,7 +185,7 @@ begin
   AudioPlayback.PlaySound(SoundLib.Start);
 end;
 
-{ Bilddatei, auch per Ziehen und Ablegen auf das Fenster }
+{ Picture file, also by drag and drop on the window }
 procedure TScreenName.TakeFile(const FileName: IPath);
 begin
   if (FileName = nil) or FileName.IsUnset then
@@ -261,7 +261,7 @@ procedure TScreenName.UseTemplate(Index: integer);
 var
   Who: integer;
 begin
-  // freier Platz oder das Plus am Ende: neuer Spieler
+  // free place or the plus at the end: new player
   if (Index >= BookCount) or (BookName(Index) = '') then
   begin
     OpenEdit(-1, Index);
@@ -273,7 +273,7 @@ begin
   FreshName := true;
 end;
 
-{ ---- Spielerliste ---- }
+{ ---- Player list ---- }
 
 function TScreenName.BookCount: integer;
 begin
@@ -285,7 +285,11 @@ begin
   if (Index < 0) or (Index >= BookCount) then
     Result := ''
   else if Index < TemplateCount then
-    Result := Ini.NameTemplate[Index]
+  begin
+    Result := Ini.NameTemplate[Index];
+    if Result = 'Template' + IntToStr(Index + 1) then // default of a new config.ini: still free
+      Result := '';
+  end
   else
     Result := Ini.MorePlayers[Index - TemplateCount].Name;
 end;
@@ -328,7 +332,7 @@ begin
   Ini.MorePlayers[Index].Avatar := Avatar;
 end;
 
-{ erster freier Platz, sonst der hinter dem letzten Spieler }
+{ first free place, otherwise the one behind the last player }
 function TScreenName.BookFree: integer;
 begin
   Result := 0;
@@ -346,7 +350,7 @@ begin
     Result := FaceTexture(BookAvatar(I));
 end;
 
-{ Fuer wen Gesicht und Foto gerade gewaehlt werden }
+{ Player whose face or photo is being chosen }
 function TScreenName.WhoName: UTF8String;
 begin
   if not Editing then
@@ -368,7 +372,7 @@ begin
   end;
 end;
 
-{ Index -1: neuer Spieler fuer den angegebenen Platz }
+{ Index -1: new player for the given place }
 procedure TScreenName.OpenEdit(Index, Place: integer);
 var
   I: integer;
@@ -381,7 +385,7 @@ begin
   EditAvatar := BookAvatar(Index);
   if Index < 0 then
   begin
-    // wer auf der Karte steht und noch nicht in der Liste ist, wird uebernommen
+    // whoever is on the card and not in the list yet is added
     if (BookFind(PlayerNames[PlayerIndex]) < 0) then
     begin
       EditName := PlayerNames[PlayerIndex];
@@ -433,13 +437,13 @@ begin
     From := BookFree;
   if EditPlace <> From then
   begin
-    // wer dort steht, wechselt auf den bisherigen oder ersten freien Platz
+    // the player at this place moves to the previous or first free place
     OtherName := BookName(EditPlace);
     OtherFace := AvatarsMD5[BookAvatar(EditPlace)];
     BookSet(From, OtherName, OtherFace);
   end;
   BookSet(EditPlace, EditName, AvatarsMD5[EditAvatar]);
-  // hinten keine leeren Plaetze stehen lassen
+  // leave no empty places at the end
   I := High(Ini.MorePlayers);
   while I >= 0 do
   begin
@@ -455,7 +459,7 @@ begin
 
   if EditIndex < 0 then
   begin
-    // der Neue singt gleich mit
+    // the new player joins at once
     PlayerNames[PlayerIndex] := EditName;
     PlayerAvatars[PlayerIndex] := EditAvatar;
     SetPlayerAvatar(PlayerIndex);
@@ -488,7 +492,7 @@ begin
     Exit;
   end;
   if EditIndex < TemplateCount then
-    BookSet(EditIndex, '', '') // die uebrigen behalten ihre F-Taste
+    BookSet(EditIndex, '', '') // the others keep their F key
   else
   begin
     for I := EditIndex - TemplateCount to High(Ini.MorePlayers) - 1 do
@@ -583,7 +587,7 @@ begin
   end;
 end;
 
-{ Liefert false, wenn die Taste wie bisher behandelt werden soll (Weiter, Zurueck, Hilfe) }
+{ Returns false if the key should be handled as before (next, back, help) }
 function TScreenName.ModernKey(PressedKey: cardinal; CharCode: UCS4Char): boolean;
 var
   N, Count: integer;
@@ -664,7 +668,7 @@ begin
     Exit;
   end;
 
-  // Spielerliste: E bearbeitet, Einfg nimmt neu auf, Entf loescht nach Rueckfrage
+  // player list: E edits, Ins adds, Del deletes after a confirmation
   if (Row = 2) and (Col < BookCount) and (BookName(Col) <> '') then
     case PressedKey of
       SDLK_E:
@@ -749,7 +753,7 @@ begin
     end
     else if (Row = 0) and IsPrintableChar(CharCode) then
     begin
-      if FreshName then // wie markierter Text: der erste Buchstabe ersetzt den alten Namen
+      if FreshName then // like selected text: the first letter replaces the old name
         PlayerNames[PlayerIndex] := '';
       FreshName := false;
       if LengthUTF8(PlayerNames[PlayerIndex]) < 16 then
@@ -891,9 +895,9 @@ begin
     if L > 0.02 then
       Shine(X, Y, W, H, Tint, 0.42 * L, 34, 22);
     Glass(X, Y, W, H, Blend(INK_GLASS, Tint, 0.16 + 0.22 * L), 0.10 * L, 22);
-    // der gerade gewaehlte Spieler bekommt einen golden funkelnden Rahmen
+    // the selected player gets a sparkling golden frame
     Stage.GoldFrame(X, Y, W, H, 22, L);
-    // Lichtkante in der Spielerfarbe
+    // light edge in the player's color
     Glass(X + W * 0.30, Y + H - 13, W * 0.40, 5, Tint, 1, -1);
 
     D := Min(132, W * 0.62 / Square(1));
@@ -906,7 +910,7 @@ begin
     Write(X + 12, Y + 8, 17, 0, 'P' + IntToStr(I + 1), Blend(Tint, INK_WHITE, 0.45), 1, true);
     Hit(0, I, X, Y, W, H);
 
-    // Schwierigkeit direkt unter der Karte, Pfeile oder Klick stellen sie um
+    // difficulty directly below the card, arrows or a click change it
     CW := Min(W, 190);
     LX := X + (W - CW) / 2;
     LY := 318 + (1 - In_) * 240;
@@ -965,8 +969,8 @@ begin
   end;
 end;
 
-{ Spielerliste: vorn fest das Plus fuer neue, dann F1 bis F12 und weitere Spieler.
-  Col = BookCount meint das Plus, von dort geht es rechts zum ersten Spieler. }
+{ Player list: the plus for new players always in front, then F1 to F12 and the others.
+  Col = BookCount is the plus, from there right leads to the first player. }
 procedure TScreenName.DrawFavorites(Age: single);
 var
   I, J, Avatar, Owner, Count, N: integer;
@@ -1008,7 +1012,7 @@ begin
     else
     begin
       X := 20 + (I - FavShift + 1.5) * SLOT_W;
-      // am Rand ausblenden statt abschneiden
+      // fade out at the edge instead of cutting
       Edge := EnsureRange(Min(X - 20 - SLOT_W, 780 - X) / SLOT_W + 0.52, 0, 1);
     end;
     if Edge < 0.05 then
@@ -1058,7 +1062,7 @@ begin
     if Edge >= 0.9 then
     begin
       Hit(2, I, X - SLOT_W / 2, 420, SLOT_W, 112);
-      // Stift zum Bearbeiten
+      // pencil for editing
       if (BookName(I) <> '') and (L > 0.3) then
       begin
         Glass(X + 11, Y - 35, Square(24), 24, INK_ACCENT, 0.6, -1, A * L);
@@ -1067,14 +1071,14 @@ begin
       end;
     end;
   end;
-  // Hinweis auf weitere Spieler links und rechts
+  // hint at more players on the left and right
   if FavFirst > 0 then
     Symbol('Select_ArrowLeft', 20 + SLOT_W + 1, 463, 18, INK_SAND);
   if FavFirst < BookCount - SLOTS then
     Symbol('Select_ArrowRight', 789, 463, 20, INK_SAND);
 end;
 
-{ Spieler anlegen oder bearbeiten }
+{ Add or edit a player }
 procedure TScreenName.DrawEdit;
 var
   I: integer;
@@ -1216,7 +1220,7 @@ begin
   Glass(400 - Square(D * 1.07) / 2, 275 - D * 1.07 / 2, Square(D * 1.07), D * 1.07, Tint, 0.8, -1);
   if (Webcam.TextureCam <> nil) and (Webcam.PixelsH > 0) then
   begin
-    // quadratischer Ausschnitt wie beim gespeicherten Foto
+    // square crop as in the saved photo
     T := Webcam.PixelsH / Webcam.PixelsW / 2;
     if T < 0.5 then
     begin

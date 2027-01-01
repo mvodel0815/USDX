@@ -1,6 +1,6 @@
-{ Notenbahnen, Noten und Effekte der neuen Oberflaeche.
-  Nur Darstellung: gelesen werden dieselben Werte wie in den Prozeduren darunter,
-  geschrieben wird nichts, was Zeiten, Tonerkennung oder Punkte betrifft. }
+{ Note lanes, notes and effects of the modern interface.
+  Display only: it reads the same values as the procedures below and writes nothing
+  that affects timing, pitch detection or scores. }
 
 type
   TPopNote = record
@@ -8,10 +8,10 @@ type
   end;
 
 var
-  Heat:     array[0..UIni.IMaxPlayerCount-1] of single; // 0..1, wie gut es gerade laeuft
+  Heat:     array[0..UIni.IMaxPlayerCount-1] of single; // 0..1, how well it is going at the moment
   HeatTick: array[0..UIni.IMaxPlayerCount-1] of cardinal;
   LastDone: array[0..UIni.IMaxPlayerCount-1] of TPopNote;
-  LineDone: array[0..UIni.IMaxPlayerCount-1] of integer;  // zuletzt gefeierte Zeile
+  LineDone: array[0..UIni.IMaxPlayerCount-1] of integer;  // last line that was celebrated
   LineTick: array[0..UIni.IMaxPlayerCount-1] of cardinal;
 
 function InkOf(PlayerIndex: integer): TInk;
@@ -22,7 +22,7 @@ begin
   Result := Ink(C.R, C.G, C.B);
 end;
 
-{ Notenlinien eines Spielers }
+{ Note lines of one player }
 procedure ModernLane(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
 var
   Count: integer;
@@ -33,8 +33,8 @@ begin
     Exit;
   C := InkOf(PlayerIndex);
   PaintBegin;
-  // keine Flaeche hinter den Noten, die Schatten der Noten trennen sie vom Video;
-  // bei einer Serie glimmt der Boden in der Spielerfarbe
+  // no panel behind the notes, their shadows separate them from the video;
+  // during a streak the floor glows in the player's color
   if Heat[PlayerIndex] > 0.03 then
     Shine(Left + 40, Top + 7 * LineSpacing - 4, Right - Left - 80, 8, C, 0.34 * Heat[PlayerIndex] * (0.7 + 0.3 * Stage.Beat), 34, 20);
   if (Ini.NoteLines = 1) then
@@ -46,7 +46,7 @@ begin
   PaintEnd;
 end;
 
-{ Alle Bahnen des aktuellen Bildschirms, liegt unter Gesichtern und Punkten }
+{ All lanes of the current screen, below avatars and scores }
 procedure SingDrawLanes;
 var
   I, First, Count, Rows, Row, Spacing: integer;
@@ -88,7 +88,7 @@ begin
   end;
 end;
 
-{ Note in einer anderen als der Spielerfarbe, die in der Textur steckt }
+{ Note in another color than the player's, which is part of the texture }
 procedure DrawInked(T: TTexture; const C: TInk);
 var
   R, G, B: single;
@@ -100,7 +100,7 @@ begin
   T.BaseR := R; T.BaseG := G; T.BaseB := B;
 end;
 
-{ Noten der Zeile, noch nicht gesungen }
+{ Notes of the line that are not sung yet }
 procedure ModernNotes(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
 var
   Track, Count: integer;
@@ -119,7 +119,7 @@ begin
     Step := (Right - Left) / Len;
     PaintBegin;
 
-    // Lichtlinie an der aktuellen Stelle
+    // light line at the current position
     Now_ := Left + (LyricsState.MidBeatD - Notes[0].StartBeat) * Step;
     if (Now_ > Left - 14) and (Now_ < Right + 14) then
     begin
@@ -169,7 +169,7 @@ begin
 end;
 
 {$IFDEF VORFUEHRUNG}
-{ Nur Testfassung: tut so, als wuerde gesungen }
+{ Test build only: pretends that somebody is singing }
 procedure Vorsingen(P, Track: integer);
 var
   I, N, B: integer;
@@ -195,7 +195,7 @@ begin
 end;
 {$ENDIF}
 
-{ Was die Spieler gerade singen, mit Leuchten und Funken }
+{ What the players are singing right now, with glow and sparks }
 procedure ModernSung(Left, Top, W: real; PlayerIndex, LineSpacing: integer);
 var
   Track, N: integer;
@@ -233,7 +233,7 @@ begin
       Active := (Start + Duration - 1 = LyricsState.CurrentBeatD);
       Gold := (NoteType = ntGolden) or (NoteType = ntRapGolden);
       if Hit then
-        HalfH := NotesH[PlayerIndex] * 1.12 // getroffen: etwas groesser als die offene Note
+        HalfH := NotesH[PlayerIndex] * 1.12 // hit: slightly larger than the open note
       else
         HalfH := NotesH[PlayerIndex] * 0.55;
       H := 2 * HalfH;
@@ -253,12 +253,12 @@ begin
       if Gold and Hit then
         Ink_ := INK_GOLD;
       if not Hit then
-        Ink_ := Ink(0.40, 0.43, 0.48); // daneben: grau, nie in der Spielerfarbe
+        Ink_ := Ink(0.40, 0.43, 0.48); // missed: gray, never in the player's color
       if Hit then
       begin
         Inc(Got, Duration);
         Shine(X1, Y, X2 - X1, H, Ink_, 0.80 + 0.20 * Stage.Beat, 20);
-        // ganze Zeile getroffen: alle Noten blitzen hell auf
+        // whole line hit: all notes flash
         if (Flash > 0) and (LineDone[PlayerIndex] = CurrentSong.Tracks[Track].CurrentLine) then
           Shine(X1, Y, X2 - X1, H, Blend(INK_GOLD, INK_WHITE, 0.4), Flash, 34);
       end;
@@ -282,7 +282,7 @@ begin
           Stage.Spark(X2, Y + HalfH, Ink_.R, Ink_.G, Ink_.B, 1 + Ord(Gold) * 2, 1 + 0.5 * Ord(Gold));
       end;
 
-      // Note genau getroffen: ein Ring laeuft los
+      // note hit exactly: a ring starts
       if Perfect and (not Active) and (N = Player[PlayerIndex].HighNote) and
          ((LastDone[PlayerIndex].Line <> CurrentSong.Tracks[Track].CurrentLine) or (LastDone[PlayerIndex].Count <> N)) then
       begin
@@ -297,9 +297,9 @@ begin
     end;
   PaintEnd;
 
-  // ganze Zeile getroffen (nur Anzeige, die Punkte rechnet das Spiel wie immer)
+  // whole line hit (display only, the game calculates the scores as always)
   if LineDone[PlayerIndex] > CurrentSong.Tracks[Track].CurrentLine then
-    LineDone[PlayerIndex] := -1; // neuer Song
+    LineDone[PlayerIndex] := -1; // new song
   Need := 0;
   with CurrentSong.Tracks[Track].Lines[CurrentSong.Tracks[Track].CurrentLine] do
   begin

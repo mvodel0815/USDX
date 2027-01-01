@@ -437,7 +437,7 @@ procedure TMenu.AddBackground(ThemedSettings: TThemeBackground);
 begin
   FreeAndNil(Background);
 
-  // Hat der Skin kein eigenes Bild, zeichnet das Programm die Buehne
+  // if the skin has no picture, the program draws the stage
   if MaterialsActive and (Length(ThemedSettings.Tex) > 0) and
      (ThemedSettings.BGType in [bgtAuto, bgtTexture, bgtFade]) and
      (not Skin.GetTextureFileName(ThemedSettings.Tex).IsFile) then
@@ -1301,10 +1301,10 @@ begin
 
 end;
 
-{ Cursortasten nach der Lage auf dem Bildschirm: es wird das naechste Element in
-  der gedrueckten Richtung gewaehlt, am Rand geht es auf der anderen Seite weiter.
-  Eine zugeklappte Gruppe (Hauptmenue: Werkzeuge) zaehlt als ein Element.
-  Liefert false, wenn die Taste wie bisher behandelt werden soll. }
+{ Arrow keys by position on the screen: selects the next element in the pressed
+  direction, at the edge it continues on the other side. A collapsed group (main menu:
+  tools) counts as one element.
+  Returns false if the key should be handled as before. }
 function TMenu.Steer(PressedKey: cardinal): boolean;
 var
   I, Best, Far_, Group: integer;
@@ -1331,7 +1331,7 @@ var
           else
           begin
             A := ButtonCollection[Group - 1].GetMouseOverArea;
-            // von rechts kommend das letzte, sonst das erste Element der Gruppe
+            // coming from the right the last, otherwise the first element of the group
             if PressedKey = SDLK_LEFT then
               Result := (N = High(Interactions)) or (Interactions[N + 1].Typ <> iBCollectionChild) or
                         (Button[Interactions[N + 1].Num].Parent <> Group)
@@ -1356,7 +1356,7 @@ begin
   Vertical := (PressedKey = SDLK_UP) or (PressedKey = SDLK_DOWN);
   if not Vertical and (PressedKey <> SDLK_LEFT) and (PressedKey <> SDLK_RIGHT) then
     Exit;
-  // Auswahlfelder aendern mit links und rechts ihren Wert
+  // select slides change their value with left and right
   if not Vertical and (Interactions[SelInteraction].Typ = iSelectS) then
     Exit;
   AreaOf(SelInteraction, Cur);
@@ -1378,7 +1378,7 @@ begin
       Limit := Min(R.H, Cur.H) / 2;
       Gap := Max(0, Max(R.X - (Cur.X + Cur.W), Cur.X - (R.X + R.W)));
       Off := Abs((R.X + R.W / 2) - (Cur.X + Cur.W / 2));
-      // liegt es unter dem linken Rand, soll das nicht gegen breite Kacheln verlieren
+      // if it is below the left edge, it should not lose against wide tiles
       Off := Min(Off, Abs(R.X - Cur.X));
     end
     else
@@ -1388,7 +1388,7 @@ begin
       Gap := Max(0, Max(R.Y - (Cur.Y + Cur.H), Cur.Y - (R.Y + R.H)));
       Off := Abs((R.Y + R.H / 2) - (Cur.Y + Cur.H / 2));
       if Gap > 0 then
-        Continue; // links und rechts bleibt es in der Zeile
+        Continue; // left and right stay in the row
     end;
     if Along > Limit then
     begin

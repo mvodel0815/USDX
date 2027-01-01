@@ -555,7 +555,7 @@ end;
 procedure SingDrawNoteLinesForPlayer(Left, Top, Right: real; PlayerIndex, LineSpacing: integer);
 begin
   if UseMaterials then
-    Exit; // siehe SingDrawLanes
+    Exit; // see SingDrawLanes
   if (ScreenSing.Settings.InputVisible) and (Ini.NoteLines = 1) and (ScreenSing.settings.NotesVisible[PlayerIndex]) then
     SingDrawNoteLines(Left, Top, Right, LineSpacing);
 end;
@@ -892,7 +892,7 @@ var
   Track:          integer;
 begin
   if UseMaterials then
-    Exit; // das Leuchten gehoert dort zur Note
+    Exit; // there the glow belongs to the note
   if (ScreenSing.settings.NotesVisible[PlayerIndex]) then
   begin
     A := sqrt((1 + sin(AudioPlayback.Position * 3)))/2 + 0.05;
@@ -987,14 +987,14 @@ end;
  * Left: position the bar starts at
  * LyricsMid: the middle of the lyrics relative to the position Left 
  *)
-{ Deckkraft der Textflaeche: Sie erscheint LYRICS_LEAD Sekunden vor dem naechsten
-  Einsatz und verschwindet in langen Pausen. Rein aus der Songzeit berechnet. }
+{ Opacity of the lyrics area: it appears LYRICS_LEAD seconds before the next line
+  starts and disappears in long breaks. Calculated from the song time only. }
 function LyricsFade(CP: integer): real;
 const
-  LYRICS_LEAD = 10;   // so lange vor dem Einsatz sichtbar
-  LYRICS_HOLD = 2;    // so lange nach dem letzten Ton noch sichtbar
-  LYRICS_RAMP = 0.7;  // Dauer des Ein- und Ausblendens
-  LYRICS_GAP  = 16;   // kuerzere Pausen bleiben ohne Unterbrechung sichtbar
+  LYRICS_LEAD = 10;   // visible this long before the line starts
+  LYRICS_HOLD = 2;    // visible this long after the last note
+  LYRICS_RAMP = 0.7;  // duration of fading in and out
+  LYRICS_GAP  = 16;   // shorter breaks stay visible without interruption
 var
   I: integer;
   Now, First, Last, NextStart, LastEnd: real;
@@ -1024,9 +1024,9 @@ begin
     EnsureRange(1 - (Now - LastEnd - LYRICS_HOLD) / LYRICS_RAMP, 0, 1));
 end;
 
-{ Vorlauf der neuen Oberflaeche: In den letzten Sekunden vor dem Einsatz laeuft
-  ein Lichtschweif vom linken Rand bis zum Textanfang. Dort uebernimmt ihn
-  TLyricEngine und zieht ihn Silbe fuer Silbe durch die Zeile. }
+{ Lead-in of the modern interface: in the last seconds before a line starts, a light
+  trail runs from the left edge to the start of the text. There TLyricEngine takes
+  over and moves it through the line syllable by syllable. }
 procedure DrawLyricLead(Engine: TLyricEngine; Line: PLine);
 const
   LEAD = 5;

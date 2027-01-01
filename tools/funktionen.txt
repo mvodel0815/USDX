@@ -1,0 +1,28 @@
+# Funktion | Datei | Text, der darin stehen muss
+Design Rampenlicht | game/themes/Rampenlicht.ini | Renderer = Material
+Skin Abendrot | game/themes/Rampenlicht/Abendrot.ini | Color1
+Skin Nordlicht | game/themes/Rampenlicht/Nordlicht.ini | Color1
+Skin Buehnenlicht | game/themes/Rampenlicht/Buehnenlicht.ini | Name=Buehnenlicht
+Design Modern bleibt waehlbar | game/themes/Modern.ini | [Theme]
+Lichtshow | src/base/UStage.pas | procedure TStage.Draw
+Farben aus dem Cover | src/base/URenderer_Material.inc | UpdateMood
+Pfeiltasten nach Lage | src/menu/UMenu.pas | function TMenu.Steer
+Spielerliste ueber F12 hinaus | src/base/UIni.pas | [PlayerList]
+F1 bis F12 setzen Spieler | src/screens/UScreenName.pas | procedure TScreenName.ApplyTemplate
+Umschalt+F speichert Spieler | src/screens/UScreenName.pas | procedure TScreenName.StoreTemplate
+Spieler bearbeiten | src/screens/UScreenName_Modern.inc | procedure TScreenName.SaveEdit
+Spieler loeschen | src/screens/UScreenName_Modern.inc | procedure TScreenName.DeleteEdit
+Foto per Webcam | src/screens/UScreenName_Modern.inc | procedure TScreenName.OpenCamera
+Foto per Datei oder Ziehen | src/screens/UScreenName_Modern.inc | procedure TScreenName.TakeFile
+Schwierigkeit je Spieler | src/screens/UScreenName_Modern.inc | procedure TScreenName.StepLevel
+Beste fuenf und Durchschnitt | src/base/UDataBase.pas | ReadSongStats
+Songauswahl: Schwierigkeit mit L | src/screens/UScreenSong.pas | SDLK_L
+Textflaeche nur um den Gesang | src/base/UDraw.pas | function LyricsFade
+Lichtschweif vor dem Einsatz | src/base/UDraw.pas | procedure DrawLyricLead
+Smiley im Liedtext | src/base/ULyrics.pas | BallSingTex
+Video ohne schwarze Balken | src/media/UVideo.pas | procedure TVideo_FFmpeg.SearchBars
+Videoformat waehlbar | src/screens/UScreenOptionsGraphics.pas | VideoFit
+Siegerehrung | src/screens/UScreenScore_Modern.inc | SCORE_NEW_WINNER
+Siegertreppe | src/screens/UScreenHighScores_Modern.inc | DrawPodium
+Statistikseiten | src/screens/UStatPaint.pas | STAT_
+Esc in Balken halten | game/plugins/holdtheline.usdx | return true;

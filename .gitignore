@@ -70,3 +70,5 @@ ppaslink.sh
 /usdx-dlls-i686.zip
 /game/*.dll
 /game/*.debug
+/dist/rampenlicht/
+__pycache__/

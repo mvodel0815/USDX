@@ -1,5 +1,5 @@
-{ Zeichnet Glas, Bilder mit runden Ecken, Noten und die Buehne.
-  Wird von URenderer_OpenGL eingebunden, die Shader liegen in src/shaders. }
+{ Draws glass, pictures with round corners, notes and the stage.
+  Included by URenderer_OpenGL, the shaders are in src/shaders. }
 
 {$I shaders/shaders.inc}
 
@@ -47,7 +47,7 @@ procedure TRenderer_OpenGLBase.InitMaterials(const Header: string);
     glLinkProgram(Result);
     glGetProgramiv(Result, GL_LINK_STATUS, @Ok);
     if Ok = 0 then
-      raise Exception.Create('Shader: Binden fehlgeschlagen');
+      raise Exception.Create('Shader: linking failed');
     glDeleteShader(Shader[0]);
     glDeleteShader(Shader[1]);
   end;
@@ -93,10 +93,10 @@ begin
     fSupportsMaterials := glGetError() = GL_NO_ERROR;
   except
     on E: Exception do
-      Log.LogError('Eigene Oberflaechen nicht verfuegbar: ' + E.Message, 'TRenderer_OpenGL.InitMaterials');
+      Log.LogError('Modern interface not available: ' + E.Message, 'TRenderer_OpenGL.InitMaterials');
   end;
   if fSupportsMaterials then
-    Log.LogInfo('Eigene Oberflaechen bereit', 'TRenderer_OpenGL.InitMaterials');
+    Log.LogInfo('Modern interface ready', 'TRenderer_OpenGL.InitMaterials');
 end;
 
 procedure TRenderer_OpenGLBase.FreeMaterials();
@@ -116,10 +116,10 @@ begin
     glDeleteFramebuffers(1, @StageFBO);
 end;
 
-{ Schickt ein Rechteck mit Koordinaten von 0 bis 1 durch das aktive Programm }
+{ Sends a rectangle with coordinates from 0 to 1 through the active program }
 procedure TRenderer_OpenGLBase.DrawFullQuad();
 const
-  CX: array[0..3] of single = (1, 1, 0, 0); // rechts oben, rechts unten, links unten, links oben
+  CX: array[0..3] of single = (1, 1, 0, 0); // top right, bottom right, bottom left, top left
   CY: array[0..3] of single = (0, 1, 1, 0);
 var
   Buffer: PGLfloat;
@@ -176,7 +176,7 @@ begin
   if (M.Kind = mkHidden) or (Tex.TexID = 0) or (Tex.W <= 0) or (Tex.H <= 0) then
     Exit;
 
-  Unit_ := VertexH / 1.2; // Masse der Tabelle gelten fuer 1280 x 720
+  Unit_ := VertexH / 1.2; // the sizes in the table are for 1280 x 720
   A := M.Alpha;
   FL := 1; FR := 1; FT := 1; FB := 1;
   case Tex.AlphaGradient of
@@ -235,7 +235,7 @@ begin
   begin
     glDepthMask(GL_FALSE);
     Put(5 * Min(1, M.Shadow / 16), M.Shadow * Unit_, 0, 0, 0, 0.55 * A, 3, false);
-    if (Tex.Lit > 0.02) then // Hervorgehobenes strahlt in seiner Farbe ab
+    if (Tex.Lit > 0.02) then // highlighted elements glow in their color
     begin
       glBlendFunc(GL_SRC_ALPHA, GL_ONE);
       Put(0, (M.Shadow * 1.5 + 6 * StageBeat) * Unit_, R, G, B, 0.55 * Tex.Lit * A, 3, false);
@@ -248,7 +248,7 @@ begin
 
   if (Tex.Reflection) and (Tex.ReflectionHeight > 0) then
   begin
-    // gespiegelt und nach unten auslaufend
+    // mirrored and fading downwards
     glUniform4f(MatU[12], 1, 1, -(1 - Tex.ReflectionHeight) / Tex.ReflectionHeight, 1);
     glDepthMask(GL_FALSE);
     Put(Tex.H + Tex.ReflectionSpacing, 0, R, G, B, Max(0, A - Tex.ReflectionAlphaDiff) * 0.6, KINDS[M.Kind], true);
@@ -318,7 +318,7 @@ begin
   glEnable(GL_DEPTH_TEST);
 end;
 
-{ Lichtsaeume an den Bildraendern, etwa ueber einem Musikvideo }
+{ Light at the screen edges, for example above a music video }
 procedure TRenderer_OpenGLBase.DrawStageLight(const State: TStageState);
 begin
   if not fSupportsMaterials then
@@ -339,7 +339,7 @@ begin
   glEnable(GL_DEPTH_TEST);
 end;
 
-{ Fuehrt die Lichtfarben weich zu den Farben des Covers oder zu den Hausfarben }
+{ Moves the light colors smoothly to those of the cover or to the default colors }
 procedure TRenderer_OpenGLBase.UpdateMood(Cover: TTexture; const House: TMoodColors; Mixing: single);
 var
   Use: boolean;

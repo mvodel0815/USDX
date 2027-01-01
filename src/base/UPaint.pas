@@ -20,9 +20,9 @@
  * Boston, MA 02110-1301, USA.
  *}
 
-{ Kurze Zeichenbefehle fuer die neuen Ansichten: Glas, Gesichter, Symbole, Text.
-  Alles wird in der Reihenfolge der Aufrufe uebereinander gezeichnet.
-  Koordinaten wie ueberall auf dem Raster 800 x 600. }
+{ Short drawing commands for the modern views: glass, faces, symbols, text.
+  Everything is drawn on top of each other in the order of the calls.
+  Coordinates on the 800 x 600 raster as everywhere. }
 
 unit UPaint;
 
@@ -56,7 +56,7 @@ const
 function Ink(R, G, B: single): TInk;
 function Blend(const A, B: TInk; T: single): TInk;
 
-// Seitenverhaeltnis des Rasters: Breite eines Quadrats der Hoehe 1
+// aspect of the raster: width of a square with height 1
 function Square(H: single): single;
 
 procedure PaintBegin;
@@ -65,19 +65,19 @@ procedure PaintEnd;
 procedure Glass(X, Y, W, H: single; const C: TInk; Lit: single = 0; Radius: single = 16; Alpha: single = 1);
 procedure Shine(X, Y, W, H: single; const C: TInk; Alpha, Width: single; Radius: single = -1);
 procedure Picture(Tex: TTexture; X, Y, W, H: single; const C: TInk; Radius: single = -1; Alpha: single = 1; Tilt: single = 0; Mirror: boolean = false);
-// Gesicht im farbigen Glasring, D ist der Durchmesser in der Hoehe
+// face in a colored glass ring, D is the diameter in vertical units
 procedure Face(Tex: TTexture; CX, CY, D: single; const C: TInk; Lit: single = 0; Alpha: single = 1);
 procedure Symbol(const Name: string; CX, CY, H: single; const C: TInk; Alpha: single = 1);
 
-{ Gesicht aus der Spielerliste, sonst der Anfangsbuchstabe. Place ab 0 gibt Gold, Silber
-  und Bronze samt Plakette mit dem Platz, -1 laesst beides weg. }
+{ Face from the player list, otherwise the initial. Place from 0 on gives gold, silver
+  and bronze including a badge with the place, -1 leaves both out. }
 procedure SingerFace(const Name: UTF8String; Place: integer; CX, CY, D, A: single);
 
-// Align: 0 links, 1 mittig, 2 rechts. Zu langer Text wird bis MaxW verkleinert.
+// Align: 0 left, 1 center, 2 right. Text that is too long is shrunk to MaxW.
 procedure Write(X, Y, Size: single; Align: integer; const S: UTF8String; const C: TInk; Alpha: single = 1; Bold: boolean = false; MaxW: single = 0);
 function WriteWidth(Size: single; const S: UTF8String; Bold: boolean = false): single;
 
-// Weiches Anlaufen, 0..1
+// smooth start and end, 0..1
 function Ease(T: single): single;
 function Overshoot(T: single): single;
 
@@ -286,7 +286,7 @@ var
 begin
   if (S = '') or (Alpha <= 0.004) then
     Exit;
-  Depth := Renderer.DepthTest; // die Schriftausgabe schaltet ihn danach immer ein
+  Depth := Renderer.DepthTest; // the text output always switches it on afterwards
   W := WriteWidth(Size, S, Bold);
   if (MaxW > 0) and (W > MaxW) then
   begin
@@ -298,7 +298,7 @@ begin
     1: X := X - W / 2;
     2: X := X - W;
   end;
-  // leichter Schatten, damit Schrift auf hellem Hintergrund steht
+  // light shadow to make text readable on a bright background
   SetFontColor(0, 0, 0, 0.45 * Alpha);
   SetFontPos(X + Square(1.2), Y + 1.6);
   PrintText(S);

@@ -74,9 +74,9 @@ type
     public
       Player:       UTF8String;
       AverageScore: word;
-      Songs:        integer;  // verschiedene Lieder
-      Runs:         integer;  // alle Auftritte
-      Best:         integer;  // hoechste Punktzahl
+      Songs:        integer;  // different songs
+      Runs:         integer;  // all performances
+      Best:         integer;  // highest score
   end;
 
   TStatResultMostSungSong = class(TStatResult)
@@ -92,15 +92,15 @@ type
       TimesSungTot: word;
   end;
 
-  { Bestenliste und Durchschnitt eines Songs fuer die Songauswahl }
+  { High scores and average of a song for the song selection }
   TSongStats = record
     Top: array of record
       Name:  UTF8String;
       Score: integer;
     end;
-    Singers: integer;  // verschiedene Saenger
-    Runs:    integer;  // alle Ergebnisse
-    Average: integer;  // Durchschnitt aller Ergebnisse
+    Singers: integer;  // different singers
+    Runs:    integer;  // all results
+    Average: integer;  // average of all results
   end;
 
   PUserInfo = ^TUserInfo;
@@ -1374,9 +1374,9 @@ begin
 end;
 
 (**
- * Beste Saenger (jeder nur einmal), Durchschnitt und Anzahl der Saenger.
- * Liest nur. Ergebnisse aus Solo- und Duettrunden zaehlen gemeinsam, weil aeltere
- * Statistiken nicht zwischen beiden unterscheiden.
+ * Best singers (each only once), average and number of singers.
+ * Read only. Solo and duet results count together because older statistics do not
+ * distinguish between them.
  *)
 function TDataBaseSystem.ReadSongStats(Song: TSong; Level: integer; Count: integer): TSongStats;
 var

@@ -61,7 +61,7 @@ type
       procedure UpdateEntryLayout;
       procedure UpdateHeaderText;
 
-    private // neue Oberflaeche, siehe UScreenHighScores_Modern.inc
+    private // modern interface, see UScreenHighScores_Modern.inc
       ShowTick: cardinal;
       Burst:    boolean;
       Stats:    TSongStats;

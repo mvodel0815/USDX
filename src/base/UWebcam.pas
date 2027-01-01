@@ -67,7 +67,7 @@ type
     public
       Capture: PCvCapture;
       TextureCam: TTexture;
-      KeepPixels: boolean;        // letztes Bild zusaetzlich fuer ein Foto behalten
+      KeepPixels: boolean;        // also keep the last picture for a photo
       Pixels: array of byte;      // RGB
       PixelsW, PixelsH, PixelsStride: integer;
 
@@ -189,7 +189,7 @@ begin
 
 end;
 
-{ Startet die in den Optionen gewaehlte Kamera, sonst die erste }
+{ Starts the camera selected in the options, otherwise the first one }
 function TWebcam.StartPhoto: boolean;
 var
   OldID, OldSize: integer;

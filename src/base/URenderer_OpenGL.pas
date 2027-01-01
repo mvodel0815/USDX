@@ -82,7 +82,7 @@ type
 
       MappedBuffer: PGLfloat; // OpenGL 2.0 doesn't support mapped buffers, so we manage it ourself.
 
-      // Eigene Oberflaechen, siehe URenderer_Material.inc
+      // surfaces drawn by the program, see URenderer_Material.inc
       MatProgram, StageProgram, MoodProgram, CopyProgram: GLuint;
       MatU: array[0..22] of GLint;
       StageU: array[0..7] of GLint;

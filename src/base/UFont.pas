@@ -704,7 +704,7 @@ type
 
 
 var
-  // gleicht das gestreckte 800x600-Raster auf breiten Bildschirmen aus
+  // compensates the stretched 800x600 raster on wide screens
   FontAspect: single = 1;
 
 implementation

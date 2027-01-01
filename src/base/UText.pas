@@ -329,7 +329,7 @@ begin
   Result := Fonts[CurrentFont.FontFamily][CurrentFont.FontStyle].Font.Height;
 end;
 
-{ Die neue Oberflaeche ersetzt die Standardschrift durch ihre eigene }
+{ The modern interface replaces the default font with its own }
 function Family(FontFamily: integer): integer;
 var
   I: integer;

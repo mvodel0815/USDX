@@ -1,3 +1,16 @@
+# UltraStar Deluxe Rampenlicht
+
+Karaoke-Spiel UltraStar Deluxe 2026.12.1 mit neuer Oberfläche, erweitert von Matthias Vodel.
+
+- **Starten:** Programmpaket entpacken, `ultrastardx.exe` öffnen. Songs in den Ordner `songs` legen oder in der `config.ini` unter `[Directories]` als `SongDir1=…` eintragen.
+- **Aktualisieren:** neues Paket über den alten Ordner entpacken. `config.ini`, `Ultrastar.db`, eigene Gesichter und Songs bleiben erhalten, weil sie nicht im Paket sind.
+- **Weiterentwickeln:** PROJEKT.md
+- **Anderes Design:** Optionen, Design
+
+Ab hier folgt die Beschreibung des Originals.
+
+---
+
 # UltraStar Deluxe
 
 [![Build Status](https://github.com/UltraStar-Deluxe/USDX/actions/workflows/main.yml/badge.svg)](https://github.com/UltraStar-Deluxe/USDX/actions/workflows/main.yml)

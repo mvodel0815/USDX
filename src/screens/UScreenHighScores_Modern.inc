@@ -1,12 +1,12 @@
-{ Bestenliste nach dem Singen: Siegertreppe fuer die ersten drei, darunter oder
-  daneben die uebrigen Plaetze. Gezeigt wird, was ReadScore geliefert hat. }
+{ High scores after singing: podium for the first three, the other places below or
+  beside it. Shows what ReadScore returned. }
 
 const
-  STEP_ORDER: array[0..2] of integer = (0, -1, 1);          // Platz 1 mitte, 2 links, 3 rechts
-  STEP_H:     array[0..2] of integer = (108, 84, 66);       // Hoehe der Stufen
+  STEP_ORDER: array[0..2] of integer = (0, -1, 1);          // place 1 center, 2 left, 3 right
+  STEP_H:     array[0..2] of integer = (108, 84, 66);       // height of the steps
   STEP_FACE:  array[0..2] of integer = (118, 92, 92);
 
-{ Hat das gerade jemand gesungen? }
+{ Was this sung just now? }
 function TScreenHighScores.IsNew(Index: integer): boolean;
 var
   I: integer;
@@ -34,7 +34,7 @@ begin
   Write(CX, Y + 1, 14, 1, S, INK_WHITE, A, true);
 end;
 
-{ Name mit Stimme bei Duetten }
+{ Name including the voice in duets }
 function TScreenHighScores.EntryName(Index: integer): UTF8String;
 var
   Track: integer;
@@ -45,7 +45,7 @@ begin
     Result := Result + ' (P' + IntToStr(Track) + ')';
 end;
 
-{ Siegertreppe: CX Mitte, Base Unterkante, K Massstab }
+{ Podium: CX center, Base bottom edge, K scale }
 procedure TScreenHighScores.DrawPodium(CX, Base, K: single; Count: integer);
 var
   I: integer;
@@ -54,7 +54,7 @@ var
 begin
   T := (SDL_GetTicks - ShowTick) / 1000;
   W := 176 * K;
-  // von hinten nach vorn: erst Platz 3, zuletzt der Sieger
+  // from back to front: place 3 first, the winner last
   for I := Min(Count, 3) - 1 downto 0 do
   begin
     A := Ease((T - (2 - I) * 0.28) / 0.45);
@@ -71,14 +71,14 @@ begin
     D := STEP_FACE[I] * K;
     Pop := Overshoot((T - (2 - I) * 0.28 - 0.25) / 0.5);
 
-    // Stufe mit Punkten und Datum
+    // step with score and date
     if I = 0 then
       Shine(X - W / 2, Base - H, W, H, C, 0.32 + 0.12 * Stage.Beat, 34, 14);
     Glass(X - W / 2, Base - H, W, H, Blend(INK_GLASS, C, 0.42), 0.30 + 0.25 * Ord(I = 0), 14, A);
     Write(X, Base - H + 7 * K, (30 + 8 * Ord(I = 0)) * K, 1, IntToStr(CurrentSong.Score[VisibleDifficulty, I].Score), INK_WHITE, A, true, W - 14);
     Write(X, Base - 22 * K, 15 * K, 1, CurrentSong.Score[VisibleDifficulty, I].Date, INK_SOFT, A, false, W - 14);
 
-    // Name und Gesicht darueber
+    // name and face above it
     Write(X, Base - STEP_H[I] * K - 32 * K, 25 * K, 1, EntryName(I), INK_WHITE, A, true, W - 4);
     if Pop <= 0.02 then
       Continue;
@@ -91,7 +91,7 @@ begin
   end;
 end;
 
-{ Plaetze ab 4 in einer oder zwei Spalten }
+{ Places from 4 on in one or two columns }
 procedure TScreenHighScores.DrawRows(X, Y, W, RowH: single; Columns, Count: integer);
 var
   I, N: integer;
@@ -139,7 +139,7 @@ begin
   Count := Min(EntryCount, Length(CurrentSong.Score[VisibleDifficulty]));
   A := Ease((SDL_GetTicks - ShowTick) / 400);
 
-  // Kopf: Cover, Titel, rechts Schwierigkeit und Durchschnitt
+  // header: cover, title, difficulty and average on the right
   if (Stage.SongCover <> nil) and not Stage.SongCover.IsEmpty then
     Picture(Stage.SongCover, 24, 16, Square(76), 76, INK_WHITE, 12, 1);
   Write(98, 14, 40, 0, Text[TextTitle].Text, INK_WHITE, 1, true, 420);
@@ -162,7 +162,7 @@ begin
     Write(400, 300, 34, 1, Language.Translate('SONG_STAT_NONE'), INK_SOFT, A, false, 600)
   else if Count <= 5 then
   begin
-    // wenige Plaetze: Treppe ueber die ganze Breite, vier und fuenf darunter
+    // few places: podium over the whole width, four and five below it
     if Count > 3 then
     begin
       DrawPodium(400, 470, 1.12, Count);
@@ -173,7 +173,7 @@ begin
   end
   else
   begin
-    // viele Plaetze: Treppe links, Liste rechts
+    // many places: podium on the left, list on the right
     RowH := Min(52, 440 / (Count - 3));
     DrawPodium(222, 490, 0.74, Count);
     DrawRows(434, 108, 342, RowH, 1, Count);
@@ -183,12 +183,12 @@ begin
   if (Count > 0) and not Burst and (SDL_GetTicks - ShowTick > 1100) then
   begin
     Burst := true;
-    if IsNew(0) then // neuer Rekord
+    if IsNew(0) then // new record
       for I := 0 to 1 do
         Stage.Confetti(20 + 760 * I, 480, 1 - 2 * I, 80);
   end;
 
-  // Fusszeile wie in den anderen Ansichten
+  // footer as in the other views
   for I := 0 to High(Statics) do
     if Statics[I].Texture.Y > 545 then
       Statics[I].Draw;

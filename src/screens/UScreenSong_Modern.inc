@@ -1,7 +1,7 @@
-{ Songauswahl: Bestenliste und Durchschnitt unter dem gewaehlten Song.
-  Gelesen wird die Statistik, veraendert wird nichts. }
+{ Song selection: high scores and average below the selected song.
+  Reads the statistics and changes nothing. }
 
-{ Statistik des gewaehlten Songs holen, die Texte des Themes bleiben aus }
+{ Gets the statistics of the selected song, the theme's texts stay off }
 procedure TScreenSong.LoadStats;
 var
   Texts: array[0..8] of integer;
@@ -32,14 +32,14 @@ begin
   StatsSong := Interaction;
 end;
 
-{ In der Party gilt die Schwierigkeit der Partyeinstellungen }
+{ In party mode the difficulty of the party options applies }
 function TScreenSong.LevelSwitchable: boolean;
 begin
   Result := MaterialsActive and StatsShown and (Mode = smNormal) and (not MakeMedley) and
             (CatSongs.VisibleSongs > 0) and (Length(Player) > 0);
 end;
 
-{ Schwierigkeit fuer alle Spieler setzen und merken, die Bestenliste wechselt mit }
+{ Sets and saves the difficulty for all players, the high scores follow }
 procedure TScreenSong.SetLevel(Level: integer);
 var
   I: integer;
@@ -66,7 +66,7 @@ begin
           Exit(Level);
 end;
 
-{ Knopf mit der Schwierigkeit, Key zeigt die Taste davor. Level ist das Ziel beim Anklicken. }
+{ Button with the difficulty, Key shows the key in front of it. Level is the target of a click. }
 function TScreenSong.LevelButton(X, Y, W, H: single; Level: integer; const Caption, Info: UTF8String; Key: boolean; A: single): boolean;
 var
   TX, K: single;
@@ -97,7 +97,7 @@ begin
   end;
 end;
 
-{ Aktuelle Schwierigkeit, darunter ein Hinweis auf Ergebnisse in anderen Stufen }
+{ Current difficulty, below it a hint at results on other levels }
 procedure TScreenSong.DrawLevel(X, Y: single);
 var
   I, Level: integer;
@@ -122,7 +122,7 @@ begin
     Write(X + 6, Y + 34, 15, 0, Format(Language.Translate('SONG_LEVEL_ALSO'), [Others]), INK_SAND, 1, false, 190);
 end;
 
-{ In dieser Stufe hat noch niemand gesungen: sagen, wo es Ergebnisse gibt }
+{ Nobody sang on this level yet: show where there are results }
 procedure TScreenSong.DrawOtherLevels(X, Y, W: single; A: single);
 var
   I, N, Level: integer;
@@ -160,8 +160,8 @@ begin
     end;
 end;
 
-{ Kachel mit Durchschnitt, Anzahl der Saenger und Auftritte.
-  Flache Kacheln (Listenansicht) zeigen beides nebeneinander. }
+{ Tile with average, number of singers and performances.
+  Flat tiles (list view) show both side by side. }
 procedure TScreenSong.DrawAverage(X, Y, W, H, A: single);
 var
   Number, Singers, Runs: UTF8String;
@@ -195,14 +195,14 @@ begin
     Write(X + W / 2, Y + H * 0.82, 15, 1, Runs, INK_SOFT, A, false, W - 16);
     BarY := Y + H * 0.565;
   end;
-  // Balken von 0 bis 10000 Punkten
+  // bar from 0 to 10000 points
   Bar := W - 28;
   Glass(X + 14, BarY, Bar, 7, INK_GLASS, 0, -1, 0.9 * A);
   if Stats.Average > 0 then
     Glass(X + 14, BarY, Max(7, Bar * Min(1, Stats.Average / 10000) * T), 7, INK_ACCENT, 1, -1, A);
 end;
 
-{ Durchschnitt und die besten Saenger nebeneinander }
+{ Average and the best singers side by side }
 procedure TScreenSong.DrawStatsWide(X, Y, W, H: single; Places: integer);
 var
   I: integer;
@@ -232,7 +232,7 @@ begin
   end;
 end;
 
-{ dasselbe untereinander, fuer die Listenansicht }
+{ the same one below the other, for the list view }
 procedure TScreenSong.DrawStatsTall(X, Y, W, H: single);
 var
   I: integer;
@@ -266,7 +266,7 @@ begin
   SetLength(LevelHits, 0);
   if not StatsShown or MakeMedley or (CatSongs.VisibleSongs = 0) then
     Exit;
-  // in der Party stehen rechts die Joker
+  // in party mode the jokers are on the right
   Places := 5;
   if Mode in [smPartyClassic, smPartyFree, smPartyTournament] then
     Places := 3;

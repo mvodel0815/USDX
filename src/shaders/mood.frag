@@ -2,8 +2,8 @@ in vec2 uv;
 out vec4 out_color;
 uniform sampler2D tex;
 uniform vec3 house[4];
-uniform float mixing;      // Anteil je Bild
-uniform int cover;         // 1 = Farben aus dem Bild nehmen
+uniform float mixing;      // share per frame
+uniform int cover;         // 1 = take colors from the picture
 void main()
 {
   int i = int(clamp(floor(uv.x * 4.0), 0.0, 3.0));
@@ -12,7 +12,7 @@ void main()
   {
     vec3 best = vec3(0.0);
     float top = -1.0;
-    for (int k = 0; k < 9; k++)                               // kraeftigste Farbe des Bildviertels
+    for (int k = 0; k < 9; k++)                               // strongest color of the quarter of the picture
     {
       vec2 o = vec2(float(k - (k / 3) * 3), float(k / 3)) / 3.0 * 0.5 + 0.08;
       vec2 s = o + vec2(float(i - (i / 2) * 2), float(i / 2)) * 0.5;
