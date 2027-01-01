@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"math"
 	"math/rand"
+	"slices"
 	"testing"
 )
 
@@ -81,17 +82,27 @@ func bytesWiederholt(v int16, n int) []int16 {
 }
 
 func TestUhrabgleich(t *testing.T) {
-	var u uhrabgleich
 	const wahr = 123456789.0
-	for i := 0; i < 200; i++ {
-		h0 := float64(i) * 1e6
-		hin, zurueck := 2000+rand.ExpFloat64()*20000, 2000+rand.ExpFloat64()*20000
-		p1 := h0 + hin + wahr
-		u.neu(h0, p1, p1+100, h0+hin+100+zurueck)
+	var u uhrabgleich
+	var daneben []float64 // µs, über viele Abläufe mit festen Startwerten: Zufall allein lässt die Prüfung nicht kippen
+	for lauf := int64(0); lauf < 400; lauf++ {
+		r := rand.New(rand.NewSource(lauf))
+		u = uhrabgleich{}
+		for i := 0; i < 200; i++ {
+			h0 := float64(i) * 1e6
+			hin, zurueck := 2000+r.ExpFloat64()*20000, 2000+r.ExpFloat64()*20000
+			p1 := h0 + hin + wahr
+			u.neu(h0, p1, p1+100, h0+hin+100+zurueck)
+		}
+		b, ok := u.beste()
+		if !ok {
+			t.Fatal("kein Abgleich")
+		}
+		daneben = append(daneben, math.Abs(b.versatz-wahr))
 	}
-	b, ok := u.beste()
-	if !ok || math.Abs(b.versatz-wahr) > 4000 {
-		t.Fatalf("Versatz um %.0f µs daneben", b.versatz-wahr)
+	slices.Sort(daneben)
+	if daneben[200] > 2000 || daneben[380] > 4000 || daneben[399] > 10000 {
+		t.Fatalf("Versatz daneben: Mitte %.0f, 95 %% %.0f, schlimmstens %.0f µs", daneben[200], daneben[380], daneben[399])
 	}
 	u.neu(1, 5, 4, 9) // unsinnige Werte ändern nichts
 	u.neu(10, 5, 6, 1)
