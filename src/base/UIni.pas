@@ -647,6 +647,10 @@ uses
   UPathUtils,
   UUnicodeUtils;
 
+{$IFDEF MSWINDOWS}
+function GetUserDefaultLangID(): word; stdcall; external 'kernel32.dll';
+{$ENDIF}
+
 type
   TSafeIniFile = class(TIniFile)
     private
@@ -1837,6 +1841,12 @@ begin
 
   // Language
   Language := ReadArrayIndex(ILanguage, IniFile, 'Game', 'Language', IGNORE_INDEX, 'English');
+  {$IFDEF MSWINDOWS}
+  // very first start: a German Windows gets the German texts
+  if not IniFile.ValueExists('Game', 'Language') and ((GetUserDefaultLangID() and $3FF) = 7) then
+    if GetArrayIndex(ILanguage, 'German') >= 0 then
+      Language := GetArrayIndex(ILanguage, 'German');
+  {$ENDIF}
   if Language < 0 then Language := GetArrayIndex(ILanguage, 'English'); // Default to english
   if Language < 0 then Language := 0; // Default to first available
 
