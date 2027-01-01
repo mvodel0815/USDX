@@ -402,10 +402,17 @@ var
   SilentFor: int64;
 
   procedure MarkDisconnected();
+  var
+    i: integer;
   begin
     if not Disconnected then
     begin
       Disconnected := true;
+      // without new data the last tone would stay in the buffers and the
+      // player would go on scoring with it
+      for i := 0 to High(CaptureChannel) do
+        if CaptureChannel[i] <> nil then
+          CaptureChannel[i].ClearAnalysisBuffer;
       Log.LogError('Input device "' + Name + '" got disconnected, trying to reconnect', 'SDL');
     end;
   end;

@@ -26,3 +26,9 @@ Siegerehrung | src/screens/UScreenScore_Modern.inc | SCORE_NEW_WINNER
 Siegertreppe | src/screens/UScreenHighScores_Modern.inc | DrawPodium
 Statistikseiten | src/screens/UStatPaint.pas | STAT_
 Esc in Balken halten | game/plugins/holdtheline.usdx | return true;
+Mikrofon wieder verbinden | src/media/UAudioInput_SDL.pas | procedure TSDLInputDevice.CheckHealth
+Hinweis bei getrenntem Mikrofon | src/screens/views/UScreenSingView.pas | procedure TScreenSingView.UpdateMicrophoneMessage
+Aufnahmepuffer 20 ms | src/media/UAudioInput_SDL.pas | DEFAULT_CAPTURE_LATENCY_MS = 20
+Songordner waehlen | src/screens/UScreenSongFolder.pas | function TScreenSongFolder.Prepare
+Songordner im Design | game/themes/Rampenlicht.ini | [SongFolderButtonFolder]
+Zufaelliger Startsong | src/screens/UScreenSong.pas | procedure TScreenSong.SelectRandomStartSong

@@ -1,5 +1,23 @@
 # Versionen
 
+## Rampenlicht 1.1.0 – 01.01.2027
+
+Drei Vorschläge aus dem offiziellen Projekt übernommen und an Rampenlicht angepasst.
+
+**Mikrofone** (#1475, Autor Thallion)
+- Ein Mikrofon, das beim Singen kurz ausfällt, wird ohne Neustart wieder verbunden
+- Hinweis beim Singen, welcher Spieler gerade ohne Mikrofon ist und wann es wieder da ist
+- Ein nach dem Programmstart eingestecktes Mikrofon wird beim nächsten Song gefunden
+- Anpassung: Aufnahmepuffer bleibt bei 20 ms, kein falscher Hinweis beim nächsten Song, keine Punkte durch den letzten Ton eines getrennten Mikrofons
+
+**Songordner** (#1556 mit Nachtrag 04fc1649, Autor Gacek56)
+- Auswahl eines Ordners vor Singen, Party und Jukebox, abschaltbar unter Optionen → Spiel → Ordnerauswahl
+- Anpassung: erscheint nur, wenn die Ordner Songs wirklich gruppieren, nicht bei einem Ordner je Song
+
+**Zufälliger Startsong** (#1572, Autor Oskar Lundvall)
+- Songauswahl beginnt mit einem zufälligen Song, einschaltbar unter Optionen → Erweitert
+- Anpassung: gilt auch nach der Wahl eines Songordners
+
 ## Rampenlicht 1.0.0 – 01.01.2027
 
 Erste eigenständige Ausgabe, Grundlage UltraStar Deluxe 2026.12.1. Autor: Matthias Vodel.

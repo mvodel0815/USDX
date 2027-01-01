@@ -54,6 +54,7 @@ type
     private
       Entries:      array of TSongFolderEntry; // the first one is "all songs"
       EntriesVersion: cardinal;                // Songs.ListVersion of Entries
+      Grouped:      boolean;                   // the folders are groups of songs, not one folder per song
       Offset:       integer;                   // entry shown in the first row
       NextScreen:   PMenu;
       TextPosition: integer;
@@ -130,6 +131,9 @@ begin
       SDLK_RETURN:
         begin
           ApplyFolder(Entries[GetSelected].Folder);
+          // ApplyFolder may have created the song screen again. Choosing a
+          // folder counts as entering it, see TScreenSong.SelectRandomStartSong
+          ScreenSong.EnteredFromMain := true;
           FadeTo(NextScreen, SoundLib.Start);
         end;
 
@@ -211,7 +215,7 @@ end;
 
 procedure TScreenSongFolder.UpdateEntries;
 var
-  I, KeyIndex, EntryIndex: integer;
+  I, KeyIndex, EntryIndex, Singles: integer;
   CurSong: TSong;
   Key:     UTF8String;
   Keys:    TStringList; // folder names in upper case, Objects: index in Entries
@@ -305,6 +309,14 @@ begin
 
   // the first entry (all songs) stays at the top
   SortEntries(1, High(Entries));
+
+  // If most folders hold a single song, each song has its own folder in the
+  // song directory. A list of them would only repeat the song selection.
+  Singles := 0;
+  for I := 1 to High(Entries) do
+    if (Entries[I].Count = 1) then
+      Inc(Singles);
+  Grouped := (Singles * 2 <= High(Entries));
 end;
 
 procedure TScreenSongFolder.UpdateRows;
@@ -419,7 +431,7 @@ begin
   end;
 
   UpdateEntries;
-  Result := (Length(Entries) > 2);
+  Result := (Length(Entries) > 2) and Grouped;
 end;
 
 function TScreenSongFolder.Prepare(Target: PMenu): PMenu;

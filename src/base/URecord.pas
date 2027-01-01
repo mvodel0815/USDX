@@ -106,6 +106,9 @@ type
 
       procedure Clear;
 
+      // silence for the pitch detection, keeps the recorded voice
+      procedure ClearAnalysisBuffer;
+
       // use to analyze sound from buffers to get new pitch
       procedure AnalyzeBuffer;
       procedure LockAnalysisBuffer();
@@ -314,6 +317,11 @@ procedure TCaptureBuffer.Clear;
 begin
   if assigned(LogBuffer) then
     LogBuffer.Clear;
+  ClearAnalysisBuffer;
+end;
+
+procedure TCaptureBuffer.ClearAnalysisBuffer;
+begin
   LockAnalysisBuffer();
   FillChar(AnalysisBuffer[0], Length(AnalysisBuffer) * SizeOf(SmallInt), 0);
   UnlockAnalysisBuffer();

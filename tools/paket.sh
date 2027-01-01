@@ -4,7 +4,7 @@
 # Der Ordner ist ein entpacktes Programmpaket oder die offizielle Windows-Portable 2026.12.1.
 # Uebernommen werden daraus nur die DLLs, alles andere stammt aus diesem Quellcode.
 set -euo pipefail
-VERSION=1.0.0
+VERSION=1.1.0
 S=$(cd "$(dirname "$0")/.." && pwd)
 DLL=$(cd "${1:?Ordner mit den DLLs angeben}" && pwd)
 EXE=${2:+$(realpath "$2")}

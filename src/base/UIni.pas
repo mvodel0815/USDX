@@ -1609,7 +1609,7 @@ begin
   Sorting := ReadArrayIndex(ISorting, IniFile, 'Game', 'Sorting', Ord(sArtist));
 
   // Song Folder (preselection by the name of the first folder below the song dir)
-  SongFolderMenu := ReadArrayIndex(ISongFolderMenu, IniFile, 'Game', 'SongFolderMenu', 0);
+  SongFolderMenu := ReadArrayIndex(ISongFolderMenu, IniFile, 'Game', 'SongFolderMenu', 1);
   SongFolder := Trim(IniFile.ReadString('Game', 'SongFolder', ''));
 
   // Show Score
