@@ -365,6 +365,10 @@ begin
       // reload the songs if requested (F5)
       ReloadSongsIfRequested;
 
+      // recover microphones that got disconnected
+      if (AudioInput <> nil) then
+        AudioInput.CheckDevices;
+
       // display
       Done := not Display.Draw;
       Renderer.SwapBuffers;

@@ -269,6 +269,7 @@ uses
   UVisualizer               in 'media\UVisualizer.pas',
 {$ENDIF}
 {$IFDEF UseSDLInput}
+  UPulseSources             in 'media\UPulseSources.pas',
   UAudioInput_SDL           in 'media\UAudioInput_SDL.pas',
 {$ENDIF}
 {$IFDEF UseSDLPlayback}
