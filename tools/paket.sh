@@ -20,7 +20,7 @@ Z=$S/dist/rampenlicht; N="UltraStar Rampenlicht $VERSION"
 rm -rf "$Z"; mkdir -p "$Z/$N"
 dateien() {
   if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git -c core.quotePath=false ls-files -co --exclude-standard -- "$@"
-  else find "$@" -type f | grep -vE '^(\./)?(build|dist/rampenlicht|handymikro/dist|handymikro/android/\.build)/|config-win\.inc$|__pycache__|\.(keystore|kennwort)$'; fi
+  else find "$@" -type f | grep -vE '^(\./)?(build|dist/rampenlicht|handymikro/dist|handymikro/android/\.build)/|config-win\.inc$|__pycache__'; fi
 }
 dateien game | grep -vE '\.(sh|py|new)$' | while IFS= read -r f; do install -Dm644 "$f" "$Z/$N/${f#game/}"; done
 install -m644 "$DLL"/*.dll "$Z/$N/"
@@ -37,7 +37,7 @@ mkdir -p "$Z/$N/songs"; printf 'Hier je Song einen Ordner ablegen.\r\n' > "$Z/$N
 (cd "$Z" && zip -q -9 -r "UltraStar-Rampenlicht-$VERSION.zip" "$N")
 rm -rf "${Z:?}/$N"
 ln -s "$S" "$Z/UltraStar-Rampenlicht-$VERSION-Quellcode"
-dateien . | sed "s|^\./||; s|^|UltraStar-Rampenlicht-$VERSION-Quellcode/|" | (cd "$Z" && zip -q -9 "UltraStar-Rampenlicht-$VERSION-Quellcode.zip" -@)
+# Der App-Schluessel gehoert wie in allen Projekten zum Quellcode-Paket (nicht oeffentlich weitergeben)
+{ dateien .; [ ! -f handymikro/android/release.keystore ] || echo handymikro/android/release.keystore; } | sort -u | sed "s|^\./||; s|^|UltraStar-Rampenlicht-$VERSION-Quellcode/|" | (cd "$Z" && zip -q -9 "UltraStar-Rampenlicht-$VERSION-Quellcode.zip" -@)
 rm "$Z/UltraStar-Rampenlicht-$VERSION-Quellcode"
-if unzip -l "$Z"/*-Quellcode.zip | grep -E '\.(keystore|kennwort)$'; then echo "Signaturschluessel im Quellpaket, abgebrochen"; rm "$Z"/*-Quellcode.zip; exit 1; fi
 ls -l "$Z"

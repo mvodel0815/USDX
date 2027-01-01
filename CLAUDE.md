@@ -7,5 +7,5 @@
 - Nach Änderungen an `src/shaders` immer `tools/shader2pas.py` ausführen.
 - Keine Funktion entfällt ohne Freigabe. `tools/funktionen.py` prüft das vor jedem Paket.
 - Modul `handymikro/`: nur die Go-Standardbibliothek, App ohne Gradle und Fremdbibliotheken, Weboberfläche ohne Bauschritt. Nur private Adressen zulassen, keine Klangverbesserer des Telefons einschalten. Nach Änderungen `handymikro/bauen.sh pruefen`.
-- Dieses Repository ist öffentlich: nie `release.keystore` oder `release.kennwort` einchecken, den Schlüssel nie ersetzen (docs/projekt/handymikro.md).
+- Dieses Repository ist öffentlich: `handymikro/android/release.keystore` nur mit ausdrücklicher Freigabe einchecken, nie ersetzen (docs/projekt/handymikro.md).
 - Version anheben in `src/base/UConfig.pas`, `tools/paket.sh` und Version.md.

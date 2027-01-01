@@ -73,9 +73,8 @@ ppaslink.sh
 /dist/rampenlicht/
 __pycache__/
 
-# phone module: builds and the signing key of the app (never publish, see docs/projekt/handymikro.md)
+# phone module: builds and the signing key of the app (part of the source package, not of this public repository)
 /handymikro/dist/
 /handymikro/android/.build/
 /handymikro/helfer/helfer
 *.keystore
-*.kennwort

@@ -5,7 +5,7 @@ Das Modul liegt seit 1.3.0 vollständig in diesem Repository unter `handymikro/`
 ## Bauen
 - `handymikro/bauen.sh alles` erzeugt Windows-Programm und App in `handymikro/dist`, `handymikro/bauen.sh pruefen` prüft beides. Danach `tools/paket.sh` und `handymikro/tests/pruefstand/paket.py PAKET.zip`.
 - Version: `handymikro/helfer/main.go`, Historie zusätzlich in `handymikro/helfer/web/app.js` (`VERSIONEN`).
-- **Signaturschlüssel:** `handymikro/android/release.keystore` und `release.kennwort` sind per `.gitignore` ausgeschlossen, weil das Repository öffentlich ist. Sie liegen in der Sicherung „HandyMikro-Signaturschluessel.zip“. Ohne denselben Schlüssel lässt sich die installierte App nicht aktualisieren.
+- **Signatur:** wie in den anderen App-Projekten. `handymikro/android/release.keystore` gehört zum Projekt und liegt im Quellcode-Paket bei, das Kennwort steht in `android/build.sh`, signiert wird automatisch. Im öffentlichen Repository fehlt die Datei (`.gitignore`), nach einem Klon aus dem Quellcode-Paket übernehmen.
 
 ## Entscheidungen
 - Die Stimme wird nur gewertet, nicht über die Lautsprecher ausgegeben. Kein Bluetooth (Telefonqualität, wenige Verbindungen).
